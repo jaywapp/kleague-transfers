@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>K리그 이적현황 데이터 보드</title>
+<script>try{const t=localStorage.getItem('kl-theme');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){document.documentElement.dataset.theme='light'}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F5F6F8;--card:#fff;--line:#E2E5EA;--line2:#F0F1F4;--ink:#15181E;--sub:#4B5563;--mute:#6B7280;--in:#166534;--out:#9A3412;--sel:#E8ECF3;--hov:#F1F3F6;--hov2:#F7F8FA;--link:#1D4ED8;--linkh:#1E3A8A;--field:#fff;--fline:#C9CED6;--soft:#F3F4F6;--av:#E5E7EB;--avink:#374151;--body2:#374151;--warn:#FFF8E1;--shadow:rgba(0,0,0,.3)}
+html[data-theme=dark]{color-scheme:dark;--bg:#0F1216;--card:#181C22;--line:#2A2F37;--line2:#222730;--ink:#E8EAED;--sub:#A3AAB5;--mute:#8B93A0;--in:#4ADE80;--out:#FB923C;--sel:#263040;--hov:#20252D;--hov2:#1D2128;--link:#7FB0FF;--linkh:#A9C8FF;--field:#14181D;--fline:#3A404A;--soft:#20252D;--av:#2A2F37;--avink:#C9CED6;--body2:#C9CED6;--warn:#2A2412;--shadow:rgba(0,0,0,.6)}
+html[data-theme=dark] .em{filter:drop-shadow(0 0 1px rgba(255,255,255,.35))}
+*{box-sizing:border-box}
+body{margin:0;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans KR',system-ui,-apple-system,sans-serif}
+a{color:var(--link)}a:hover{color:var(--linkh)}
+button{font-family:inherit;color:inherit}
+
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.wrap{max-width:1440px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;position:relative}
+header .k{margin:0;font-size:13px;font-weight:600;color:var(--sub);letter-spacing:.04em}
+header h1{margin:4px 0;font-size:28px;font-weight:700}
+header .d{margin:0;font-size:13px;color:var(--sub)}
+.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;align-items:center}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.search{display:flex;align-items:center;gap:8px;background:var(--field);border:1px solid var(--fline);border-radius:999px;padding:0 14px;min-height:40px;flex:1 1 260px;max-width:380px}
+.search input{border:0;outline:0;font:inherit;color:inherit;font-size:14px;flex:1;min-width:0;background:transparent}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:13px;padding:8px 14px;min-height:36px;border-radius:999px;cursor:pointer;background:var(--field);border:1px solid var(--fline)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pill{flex:none;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;white-space:nowrap;display:inline-block}
+.pill.official{background:#14532D;color:#fff}
+.pill.reported{background:#DBEAFE;color:#1E3A8A}
+.pill.registered{background:#0F172A;color:#fff}
+.pill.unverified{background:#fff;color:#374151;border:1px solid #6B7280;padding:1px 7px}
+.pill.rumor{background:#fff;color:#92400E;border:1px dashed #B45309;padding:1px 7px}
+html[data-theme=dark] .pill.reported{background:#1E3A8A;color:#DBEAFE}
+html[data-theme=dark] .pill.registered{background:#E8EAED;color:#0F172A}
+html[data-theme=dark] .pill.unverified{background:transparent;color:#C9CED6;border-color:#8B93A0}
+html[data-theme=dark] .pill.rumor{background:transparent;color:#FBBF24;border-color:#D97706}
+html[data-theme=dark] .pill.cancelled{background:#20252D;color:#A3AAB5;border-color:#3A404A}
+.pill.cancelled{background:#F3F4F6;color:#4B5563;border:1px solid #D1D5DB;padding:1px 7px}
+.layout{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+nav.clubs{flex:1 1 220px;max-width:250px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:2px;position:sticky;top:16px}
+nav.clubs .grp{margin:8px 12px 4px;font-size:11px;font-weight:600;color:var(--mute);letter-spacing:.04em}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:46px;padding:0 10px;border:0;border-radius:6px;cursor:pointer;text-align:left;background:transparent}
+@media (hover:hover){.crow:hover{background:var(--hov)}}
+.crow[aria-current="true"]{background:var(--sel)}
+.crow .nm{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;min-width:0}
+.crow .ct{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.em{width:28px;height:28px;object-fit:contain;flex:none}
+.em.sm{width:20px;height:20px}
+.em.lg{width:64px;height:64px}
+.rb{width:28px;height:28px;border-radius:50%;background:#1B1712;color:#F6E27A;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.rb.lg{width:64px;height:64px;font-size:26px}
+main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.clubhead{padding:20px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;border-top:4px solid var(--cc,#15181E)}
+.clubhead .id{display:flex;align-items:center;gap:16px}
+.clubhead h2{margin:0;font-size:22px}
+.clubhead .id p{margin:2px 0 0;font-size:13px;color:var(--sub)}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+.stats p{margin:0}.stats .l{font-size:12px;color:var(--sub)}.stats .v{margin-top:2px;font-size:20px;font-weight:700}
+.stats .m{font-size:16px;font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.sidetabs{display:none}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cols h3{margin:0;padding:14px 16px;font-size:15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.cols h3 small{font-weight:500;color:var(--sub)}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 16px;border:0;border-bottom:1px solid var(--line2);background:transparent;cursor:pointer;text-align:left}
+@media (hover:hover){.mrow:hover{background:var(--hov2)}}
+.mrow[aria-current="true"]{background:var(--sel)}
+.mrow .who{display:flex;align-items:center;gap:10px;min-width:0}
+.av{width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:top;background:var(--av);flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--avink);overflow:hidden}
+.mrow .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mrow .n{font-size:14px;font-weight:600}
+.mrow .n small{font-size:11px;font-weight:500;color:var(--mute);margin-left:4px}
+.mrow .s{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.empty{margin:0;padding:16px;font-size:13px;color:var(--sub)}
+aside{flex:1 1 300px;max-width:380px;padding:20px;display:flex;flex-direction:column;gap:16px;position:sticky;top:16px}
+.prof{display:flex;flex-direction:column;gap:16px}
+.ptop{display:flex;gap:14px;align-items:center}
+.ptop .ph{width:84px;height:104px;border-radius:8px;background:var(--av);flex:none;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.ptop .ph img{width:100%;height:100%;object-fit:cover;object-position:top}
+.ptop .ph b{font-size:26px;color:var(--avink)}.ptop .ph span{font-size:10px;color:var(--sub)}
+.ptop h2{margin:0;font-size:20px}.ptop p{margin:4px 0 0;font-size:13px;color:var(--sub)}
+.box{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.box p{margin:0}.box .l{font-size:12px;color:var(--sub)}
+.route{font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.det{font-size:13px;color:var(--body2)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.facts p{margin:0}.facts .l{font-size:11px;color:var(--sub)}.facts .v{margin-top:2px;font-size:14px;font-weight:500}
+.car h4,.vids h4{margin:0 0 6px;font-size:14px}
+.car div{display:flex;gap:10px;font-size:13px;padding:2px 0}
+.car div span:first-child{width:96px;flex:none;color:var(--sub);font-variant-numeric:tabular-nums}
+.vids a{display:block;font-size:13px;padding:4px 0}
+.note{margin:0;font-size:12px;color:var(--sub)}
+.muted{margin:0;font-size:13px;color:var(--sub);background:var(--soft);border-radius:8px;padding:12px}
+.reps{list-style:none;margin:0;padding:0}
+.reps li{padding:14px 16px;border-bottom:1px solid var(--line2);display:flex;flex-direction:column;gap:4px;font-size:14px}
+.reps .when{font-size:12px;color:var(--sub);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.reps a{font-size:12px;margin-right:10px}
+.repnote{margin:0;padding:12px 16px;font-size:13px;color:var(--body2);background:var(--warn);border-bottom:1px solid var(--line)}
+footer{font-size:12px;color:var(--sub)}
+footer h2{font-size:14px;color:var(--ink);margin:0 0 6px}
+footer p{margin:4px 0}
+footer details{margin-top:8px}
+dialog{border:0;border-radius:14px;padding:0;width:min(440px,94vw);max-height:90vh;box-shadow:0 20px 60px var(--shadow);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(15,23,42,.45)}
+dialog .in{padding:20px;display:flex;flex-direction:column;gap:16px}
+.x{align-self:flex-end;border:0;background:var(--soft);border-radius:999px;width:40px;height:40px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.theme{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:8px 14px;min-height:36px;border-radius:999px;cursor:pointer;background:var(--field);border:1px solid var(--fline)}
+.hright{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.star{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:8px 14px;min-height:40px;border-radius:999px;cursor:pointer;background:var(--field);border:1px solid var(--fline)}
+.star[aria-pressed="true"]{background:#FEF3C7;border-color:#F59E0B;color:#92400E}
+html[data-theme=dark] .star[aria-pressed="true"]{background:#3A2E0B;border-color:#D97706;color:#FCD34D}
+.fav{color:#F59E0B;font-size:12px;margin-left:2px}
+.hint{margin:4px 12px 8px;font-size:11px;color:var(--mute)}
+.status{padding:24px;font-size:14px;color:var(--sub)}
+body:has(dialog[open]){overflow:hidden}
+@media (max-width:1099px){aside{display:none}}
+@media (max-width:760px){
+  .wrap{padding:16px 12px;gap:14px}
+  header{align-items:flex-start}
+  header>div:first-child{padding-right:52px}
+  .hright{align-items:flex-start}
+  .theme{position:absolute;top:0;right:0;width:44px;height:44px;min-height:44px;padding:0;justify-content:center}
+  .theme .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .hint{display:none}
+  .crow .fav{position:absolute;top:2px;right:4px;margin:0}
+  .crow{position:relative}
+  header h1{font-size:22px}
+  nav.clubs{position:static;max-width:none;flex:1 1 100%;flex-direction:row;overflow-x:auto;padding:6px;gap:4px;scrollbar-width:thin}
+  nav.clubs .grp{display:none}
+  .crow{flex-direction:column;justify-content:center;min-width:64px;min-height:64px;padding:6px;gap:2px}
+  .crow .nm{flex-direction:column;gap:2px;font-size:12px}
+  .crow .ct{font-size:11px}
+  .clubhead{padding:16px}
+  .em.lg,.rb.lg{width:52px;height:52px}
+  .stats{gap:20px}
+  .clubhead{position:relative;gap:14px}
+  .clubhead .id{padding-right:52px}
+  .clubhead h2{font-size:19px}
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+  .stats>div{background:var(--soft);border-radius:8px;padding:8px 10px}
+  .stats .v{font-size:18px}.stats .m{font-size:14px}
+  .star{position:absolute;top:12px;right:12px;width:44px;height:44px;padding:0;justify-content:center;font-size:20px}
+  .star .slbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .tools{gap:8px}
+  .search{flex:1 1 100%;max-width:none;min-height:44px}
+  .search input{font-size:16px}
+  .legend{display:none}
+  .filters{flex:1 1 100%;flex-direction:column;align-items:stretch;gap:6px}
+  .fsep{display:none}
+  .filters .chips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:3px;background:var(--soft);border-radius:10px}
+  .filters .chip{min-height:38px;padding:6px 4px;border:0;border-radius:8px;background:transparent;color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .filters .chip[aria-pressed="true"]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  nav.clubs{position:sticky;top:0;z-index:5;flex:0 0 calc(100% + 24px);margin:0 -12px;border-radius:0;border-left:0;border-right:0;padding:6px 12px;scroll-snap-type:x proximity;scrollbar-width:none;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  nav.clubs::-webkit-scrollbar{display:none}
+  .crow{flex:none;width:auto;scroll-snap-align:center;min-width:62px;min-height:60px}
+  .sidetabs{display:flex;gap:4px;background:var(--soft);border-radius:10px;padding:4px}
+  .stab{flex:1;min-height:40px;border:0;border-radius:8px;background:transparent;font-size:14px;font-weight:600;color:var(--sub);cursor:pointer}
+  .stab b{font-weight:700;margin-left:4px}
+  .stab[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .cols[data-side="in"] .colout,.cols[data-side="out"] .colin{display:none}
+  .cols>.colin>h3,.cols>.colout>h3{display:none}
+  .layout{gap:12px}
+  .mrow{padding:8px 12px;min-height:60px}
+  .legend{gap:6px}
+  dialog{width:100%;max-width:100%;max-height:88vh;margin:auto 0 0;border-radius:16px 16px 0 0}
+  dialog .in{padding:12px 16px calc(20px + env(safe-area-inset-bottom))}
+  .x{position:sticky;top:0;z-index:1}
+  .car div span:first-child{width:84px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div><p class="k">K리그1 · 2027 겨울 이적시장</p><h1>구단별 이적현황</h1><p class="d" id="asof"></p></div>
+<div class="hright"><button class="theme" id="theme" type="button" aria-pressed="false"></button><div class="legend" aria-label="확인 정도 표시">
+<span class="pill official">공식</span><span class="pill reported">보도</span><span class="pill unverified">미확인</span><span class="pill rumor">소문</span>
+</div></div>
+</header>
+<div class="tools">
+<label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="이름으로 14개 구단 전체에서 찾기" aria-label="이름 검색" autocomplete="off"></label>
+<div class="filters"><div class="chips" id="stf" role="group" aria-label="확인 정도"></div><span class="fsep" aria-hidden="true"></span><div class="chips" id="rf" role="group" aria-label="감독·선수"></div></div>
+</div>
+<div class="layout">
+<nav class="clubs" id="clubs" aria-label="구단"></nav>
+<main id="main"><p class="status">불러오는 중이에요…</p></main>
+<aside class="card" id="aside" aria-label="선택한 사람"></aside>
+</div>
+<footer id="foot"></footer>
+</div>
+<dialog id="dlg" aria-label="선택한 사람"><div class="in"><button class="x" id="x" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="dbody"></div></div></dialog>
+<script>
+{
+// 데이터 출처: 지금은 같은 폴더의 data.json. Neon에서 내보낸 같은 모양 JSON으로 바꿔 끼운다.
+const SOURCE='data.json';
+const T={permanent:'완전이적',loan:'임대',loan_return:'임대 복귀',loan_end:'임대 종료',free_agent:'FA',contract_end:'계약 만료',released:'방출',retired:'은퇴',military_in:'군 입대',military_out:'전역 복귀',youth_promotion:'유스 콜업',trade:'트레이드',renewal:'재계약',appointment:'감독 선임',departure:'감독 결별'};
+const SL={official:'공식',reported:'보도',registered:'등록',unverified:'미확인',rumor:'소문',cancelled:'무산'};
+const RANK={registered:0,official:1,reported:2,unverified:3,rumor:4,cancelled:5};
+const STF=[['all','전체'],['sure','공식·보도'],['unverified','미확인'],['rumor','소문']];
+const RF=[['all','감독·선수'],['M','감독만'],['P','선수만']];
+const TR={original:'원문 확인',repost_only:'커뮤니티 전달',unconfirmed:'원문 미확인'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
+const sortM=a=>a.slice().sort((x,y)=>((x.r==='M'?-1:0)-(y.r==='M'?-1:0))||((RANK[x.st]??9)-(RANK[y.st]??9))||((y.d||'').localeCompare(x.d||'')));
+let D=null,S={club:'',q:'',st:'all',r:'all',sel:null,side:'in'},LIST=[],FAV=[];
+try{FAV=JSON.parse(localStorage.getItem('kl-fav')||'[]').filter(x=>typeof x==='string')}catch(e){}
+const saveFav=()=>{try{localStorage.setItem('kl-fav',JSON.stringify(FAV))}catch(e){}};
+try{const v=JSON.parse(localStorage.getItem('kl-board')||'{}');if(v.st)S.st=v.st;if(v.r)S.r=v.r}catch(e){}
+const save=()=>{try{localStorage.setItem('kl-board',JSON.stringify({st:S.st,r:S.r}))}catch(e){}};
+const $=id=>document.getElementById(id);
+const club=id=>D.clubs.find(c=>c.id===id);
+const emb=(id,cls='')=>{const c=id&&club(id);return c&&c.e?`<img class="em ${cls}" src="${esc(c.e)}" alt="${esc(c.n)} 엠블럼" loading="lazy">`:''};
+const pass=m=>(S.st==='all'||(S.st==='sure'?['official','reported','registered'].includes(m.st):m.st===S.st))&&(S.r==='all'||m.r===S.r);
+const wide=()=>window.matchMedia('(min-width:1100px)').matches;
+function av(m){const p=D.people[m.p];return p&&p.ph?`<img class="av" src="${esc(p.ph.u)}" alt="" loading="lazy">`:`<span class="av" aria-hidden="true">${esc((m.p||'?').slice(0,1))}</span>`}
+function row(m,i,dir){
+  const p=D.people[m.p],pos=m.r==='M'?'감독':(p&&p.pos)||'';
+  const oid=dir==='in'?m.fi:dir==='out'?m.ti:null;
+  const other=dir==='in'?(m.f?m.f+'에서':''):dir==='out'?(m.to||''):`${m.f||'—'} → ${m.to||'—'}`;
+  const bits=[other,T[m.t]||m.t,m.d?m.d.slice(5).replace('-','/'):''].filter(Boolean).join(' · ');
+  const cur=S.sel===m;
+  return `<button class="mrow" data-i="${i}" aria-current="${cur}"><span class="who">${av(m)}<span class="t"><span class="n">${esc(m.p)}${pos?`<small>${esc(pos)}</small>`:''}</span><span class="s">${oid?emb(oid,'sm'):''}${esc(bits)}</span></span></span><span class="pill ${esc(m.st)}">${esc(SL[m.st]||m.st)}</span></button>`;
+}
+function chips(){
+  $('stf').innerHTML=STF.map(([k,l])=>`<button class="chip" data-st="${k}" aria-pressed="${S.st===k}">${l}</button>`).join('');
+  $('rf').innerHTML=RF.map(([k,l])=>`<button class="chip" data-r="${k}" aria-pressed="${S.r===k}">${l}</button>`).join('');
+}
+function nav(){
+  const R=D.reporters||{};
+  const reps=Object.entries(R).map(([k,r])=>`<button class="crow" data-c="${esc(k)}" aria-current="${S.club===k&&!S.q}"><span class="nm"><span class="rb" aria-hidden="true">썰</span>${esc(r.name)}</span><span class="ct">${(r.reports||[]).length}건</span></button>`).join('');
+  const favs=FAV.map(club).filter(Boolean),rest=D.clubs.filter(c=>!FAV.includes(c.id));
+  const one=c=>{const i=D.moves.filter(m=>m.ti===c.id&&pass(m)).length,o=D.moves.filter(m=>m.fi===c.id&&pass(m)).length;return `<button class="crow" data-c="${esc(c.id)}" id="c-${esc(c.id)}" aria-current="${S.club===c.id&&!S.q}" aria-label="${esc(c.n)}${FAV.includes(c.id)?', 즐겨찾기':''}, 영입 ${i}, 방출 ${o}"><span class="nm">${emb(c.id)}<span>${esc(c.s)}</span>${FAV.includes(c.id)?'<span class="fav" aria-label="즐겨찾기">★</span>':''}</span><span class="ct"><span style="color:var(--in)">+${i}</span> <span style="color:var(--out)">−${o}</span></span></button>`};
+  const fv=favs.map(one).join(''),cl=rest.map(one).join('');
+  $('clubs').innerHTML=(fv?`<p class="grp">즐겨찾기</p>${fv}`:'')+(reps?`<p class="grp">기자</p>${reps}`:'')+`<p class="grp">${fv?'다른 구단':'구단'}</p>`+cl+(fv?'':'<p class="hint">구단 화면의 ☆ 버튼으로 즐겨찾기하면 위로 올라와요.</p>');
+}
+function profile(m){
+  if(!m)return `<p style="margin:0;font-size:14px;color:var(--sub)">목록에서 사람을 고르면 프로필, 연혁, 포지션이 여기에 나와요.</p>`;
+  const p=D.people[m.p],ph=p&&p.ph,src=D.sources[m.src];
+  const role=m.r==='M'?'감독':[(p&&p.pos),(p&&p.det)].filter(Boolean).join(' · ')||'포지션 미상';
+  const facts=p?[['생년월일',p.b],['국적',(p.nat||[]).join(', ')],['포지션',m.r==='M'?'감독':[p.pos,p.det].filter(Boolean).join(' · ')],['키',p.h?p.h+'cm':'']].filter(f=>f[1]):[];
+  const detail=[T[m.t]||m.t,m.d,m.fee,m.u?m.u+'까지':'',m.note].filter(Boolean).join(' · ');
+  const su=src&&safeUrl(src.url),pu=p&&safeUrl(p.src),pg=ph&&safeUrl(ph.pg);
+  return `<div class="prof"><div class="ptop"><div class="ph">${ph?`<img src="${esc(ph.u)}" alt="${esc(m.p)}">`:`<b>${esc(m.p.slice(0,1))}</b><span>사진 없음</span>`}</div><div style="min-width:0"><h2>${esc(m.p)}</h2><p>${esc(role)}</p></div></div>
+<div class="box"><p class="l">이번 이동</p><p class="route">${emb(m.fi,'sm')}${esc(m.f||'—')} → ${emb(m.ti,'sm')}${esc(m.to||'—')}</p><p class="det">${esc(detail)}</p><p><span class="pill ${esc(m.st)}">${esc(SL[m.st]||m.st)}</span></p><p class="note">${src?esc(src.pub+' · '+src.title):'기사로 확인 전이에요. 나무위키 목록에만 있어요.'}</p>${su?`<a href="${esc(su)}" target="_blank" rel="noopener" style="font-size:12px">기사 열기</a>`:''}</div>
+${p?`${facts.length?`<div class="facts">${facts.map(f=>`<div><p class="l">${esc(f[0])}</p><p class="v">${esc(f[1])}</p></div>`).join('')}</div>`:''}${p.car&&p.car.length?`<div class="car"><h4>연혁</h4>${p.car.map(r=>`<div><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join('')}</div>`:''}${(p.vids||[]).length?`<div class="vids"><h4>관련 영상</h4>${p.vids.map(v=>{const u=safeUrl(v.u);return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(v.ch)} · ${esc(v.t)}${v.d?' ('+esc(v.d)+')':''}</a>`:''}).join('')}</div>`:''}${p.stale?'<p class="note">연혁은 지난 시즌까지라 최신이 아닐 수 있어요.</p>':''}${ph?`<p class="note">사진: ${esc(ph.a)} · ${esc(ph.l)} (위키미디어 공용)${pg?` · <a href="${esc(pg)}" target="_blank" rel="noopener">원본</a>`:''}</p>`:''}${pu?`<a href="${esc(pu)}" target="_blank" rel="noopener" style="font-size:12px">프로필 출처</a>`:''}`:'<p class="muted">프로필·연혁은 아직 모으지 않았어요. 수집 작업이 채워 나가요.</p>'}</div>`;
+}
+function render(){
+  chips();nav();
+  const main=$('main');
+  if(S.q){
+    LIST=sortM(D.moves.filter(m=>m.p.includes(S.q)&&pass(m)));
+    main.innerHTML=`<section class="card cols" style="display:block"><h3>'${esc(S.q)}' 찾은 결과 <small>${LIST.length}건</small></h3>${LIST.length?LIST.map((m,i)=>row(m,i,'all')).join(''):'<p class="empty">맞는 이름이 없어요. 위 필터를 전체로 바꿔 보세요.</p>'}</section>`;
+  }else if((D.reporters||{})[S.club]){
+    const R=D.reporters[S.club],ch=safeUrl(R.ch);LIST=[];
+    const items=(R.reports||[]).slice().sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+    main.innerHTML=`<section class="card clubhead" style="--cc:#D4A017"><div class="id"><span class="rb lg" aria-hidden="true">썰</span><div><h2>${esc(R.name)} · ${esc(R.who)}</h2><p>${esc(R.checked)} 확인${(R.srcs||[]).length?' · 출처: '+esc(R.srcs.join(', ')):''}</p></div></div><div class="stats"><div><p class="l">보도</p><p class="v">${items.length}</p></div>${ch?`<div><p class="l">채널</p><p class="m"><a href="${esc(ch)}" target="_blank" rel="noopener">유튜브 열기</a></p></div>`:''}</div></section>
+<section class="card" style="overflow:hidden">${R.status?`<p class="repnote">${esc(R.status)}</p>`:''}${items.length?`<ul class="reps">${items.map(r=>{const u=safeUrl(r.u),ru=safeUrl(r.ru),m=D.moves.find(x=>x.p===r.p);return `<li><div class="when">${esc(r.d||'날짜 미상')} · ${esc(r.pf||'')} <span class="pill ${r.tr==='original'?'official':'unverified'}">${esc(TR[r.tr]||'')}</span>${r.paid?' · 멤버십':''}</div><div>${m?emb(m.ti||m.fi,'sm'):''} <b>${esc(r.p||'')}</b> ${esc(r.c)}</div><div>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">원문 보기</a>`:''}${ru?`<a href="${esc(ru)}" target="_blank" rel="noopener">전달 글</a>`:''}</div></li>`}).join('')}</ul>`:'<p class="empty">아직 모은 보도가 없어요.</p>'}</section>`;
+  }else{
+    const c=club(S.club);
+    const ins=sortM(D.moves.filter(m=>m.ti===c.id&&pass(m))),outs=sortM(D.moves.filter(m=>m.fi===c.id&&pass(m)));
+    LIST=ins.concat(outs);
+    main.innerHTML=`<section class="card clubhead" style="--cc:${esc(c.c)}"><div class="id">${emb(c.id,'lg')}<div><h2>${esc(c.n)}</h2><p>2027 K리그1</p></div></div><div class="stats" style="align-items:center"><button class="star" data-fav="${esc(c.id)}" aria-pressed="${FAV.includes(c.id)}"><span aria-hidden="true">${FAV.includes(c.id)?'★':'☆'}</span><span class="slbl">${FAV.includes(c.id)?'즐겨찾기 해제':'즐겨찾기'}</span></button><div><p class="l">감독</p><p class="m">${esc(c.m||'공석')}</p></div><div><p class="l">영입</p><p class="v" style="color:var(--in)">${ins.length}</p></div><div><p class="l">방출</p><p class="v" style="color:var(--out)">${outs.length}</p></div></div></section>
+<div class="sidetabs" role="group" aria-label="들어온 사람, 나간 사람 보기"><button class="stab" data-side="in" aria-pressed="${S.side==='in'}">들어온 사람 <b>${ins.length}</b></button><button class="stab" data-side="out" aria-pressed="${S.side==='out'}">나간 사람 <b>${outs.length}</b></button></div><div class="cols" data-side="${S.side}"><section class="card colin" style="overflow:hidden"><h3>들어온 사람 <small>${ins.length}명</small></h3>${ins.length?ins.map((m,i)=>row(m,i,'in')).join(''):'<p class="empty">아직 들어온 사람이 없어요.</p>'}</section><section class="card colout" style="overflow:hidden"><h3>나간 사람 <small>${outs.length}명</small></h3>${outs.length?outs.map((m,i)=>row(m,i+ins.length,'out')).join(''):'<p class="empty">아직 나간 사람이 없어요.</p>'}</section></div>`;
+  }
+  if(S.sel&&!LIST.includes(S.sel))S.sel=null;
+  $('aside').innerHTML=profile(S.sel);
+  centerTile();
+}
+function centerTile(){const nv=$('clubs'),el=nv.querySelector('.crow[aria-current="true"]');if(!el||nv.scrollWidth<=nv.clientWidth)return;const a=nv.getBoundingClientRect(),b=el.getBoundingClientRect();nv.scrollLeft+=b.left-a.left-(a.width-b.width)/2}
+function pick(m){
+  S.sel=m;
+  document.querySelectorAll('.mrow').forEach(b=>b.setAttribute('aria-current',String(LIST[+b.dataset.i]===m)));
+  if(wide()){$('aside').innerHTML=profile(m);$('aside').scrollIntoView({block:'nearest'})}
+  else{$('dbody').innerHTML=profile(m);$('dlg').showModal()}
+}
+function foot(){
+  const ph=Object.entries(D.people).filter(([,p])=>p.ph);
+  const cnt=k=>D.moves.filter(m=>m.st===k).length;
+  $('asof').textContent=`${(D.meta.built_at||'').slice(5,10).replace('-','월 ')}일 기준 · 등록 기간 ${(D.meta.registration||'').replace(/(\d{4})-0?(\d+)-0?(\d+)~\d{4}-0?(\d+)-0?(\d+)/,'$1년 $2월 $3일~$4월 $5일')}`;
+  $('foot').innerHTML=`<h2>데이터 정보</h2><p>전체 ${D.moves.length}건 중 공식 ${cnt('official')}건, 보도 ${cnt('reported')}건, 미확인 ${cnt('unverified')}건, 소문 ${cnt('rumor')}건이에요. 이적 목록은 ${esc(D.meta.wiki_snapshot)} 기준 나무위키 목록과 기사로 모았어요.</p><p>구단 엠블럼: ${esc(D.meta.emblem_src||'K리그 공식 홈페이지')}. 각 구단의 상표예요.</p>
+<details><summary>선수 사진 출처 ${ph.length}장</summary><ul>${ph.map(([n,p])=>{const u=safeUrl(p.ph.pg);return `<li>${esc(n)}: ${esc(p.ph.a)}, ${esc(p.ph.l)}${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">원본</a>`:''}</li>`}).join('')}</ul><p>사진은 위키미디어 공용의 자유 라이선스 사진이에요. CC BY-SA 사진은 같은 조건으로만 다시 쓸 수 있어요.</p></details>`;
+}
+function fromHash(){const h=decodeURIComponent(location.hash.slice(1));S.club=(D.clubs.some(c=>c.id===h)||(D.reporters&&D.reporters[h]))?h:(S.club||FAV.find(f=>D.clubs.some(c=>c.id===f))||'jeonbuk')}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!D)return;
+  if(b.dataset.side){S.side=b.dataset.side;render();const t=document.querySelector(`[data-side="${S.side}"].stab`);if(t)t.focus()}
+  else if(b.dataset.c){S.q='';$('q').value='';S.sel=null;S.side='in';if(location.hash!=='#'+b.dataset.c)location.hash=b.dataset.c;else render();}
+  else if(b.dataset.fav){const id=b.dataset.fav;FAV=FAV.includes(id)?FAV.filter(x=>x!==id):FAV.concat(id);saveFav();render();const t=document.querySelector('[data-fav]');if(t)t.focus()}
+  else if(b.dataset.st){S.st=b.dataset.st;save();render()}
+  else if(b.dataset.r){S.r=b.dataset.r;save();render()}
+  else if(b.classList.contains('mrow'))pick(LIST[+b.dataset.i]);
+});
+const MOON='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',SUN='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+function theme(){const dk=document.documentElement.dataset.theme==='dark';$('theme').innerHTML=dk?SUN+'<span class="lbl">라이트 모드</span>':MOON+'<span class="lbl">다크 모드</span>';$('theme').setAttribute('aria-label',dk?'라이트 모드로 바꾸기':'다크 모드로 바꾸기');$('theme').setAttribute('aria-pressed',String(dk))}
+$('theme').onclick=()=>{const dk=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=dk?'dark':'light';try{localStorage.setItem('kl-theme',dk?'dark':'light')}catch(e){}theme()};
+theme();
+$('x').onclick=()=>$('dlg').close();
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+$('q').addEventListener('input',e=>{S.q=e.target.value.trim();render()});
+window.addEventListener('hashchange',()=>{if(D){fromHash();render()}});
+fetch(SOURCE).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{D=d;fromHash();render();foot()}).catch(()=>{$('main').innerHTML='<p class="status">데이터를 불러오지 못했어요. 새로고침해 주세요.</p>'});
+}
+</script>
+</body>
+</html>

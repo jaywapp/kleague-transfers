@@ -1,5 +1,5 @@
 // GET /api/donate: 개발팁(후원) 안내. 값은 Jay가 Vercel 환경 변수에 직접 넣는다.
-// DONATE_BANK(은행), DONATE_ACCOUNT(계좌번호), DONATE_HOLDER(예금주), DONATE_LINK(송금 링크, https만), DONATE_MSG(안내 문구)
+// DONATE_BANK(은행), DONATE_ACCOUNT(계좌번호), DONATE_LINK(송금 링크, https만), DONATE_MSG(안내 문구). 예금주는 보여 주지 않는다(12-16 Jay).
 const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
 export default function handler(req, res) {
@@ -10,7 +10,6 @@ export default function handler(req, res) {
   const out = {
     bank: clip(e.DONATE_BANK, 40),
     account: clip(e.DONATE_ACCOUNT, 40),
-    holder: clip(e.DONATE_HOLDER, 40),
     link,
     msg: clip(e.DONATE_MSG, 200),
   };

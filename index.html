@@ -342,7 +342,7 @@ t.innerHTML='Safari 아래쪽 <b>공유</b> 버튼을 누르고 <b>홈 화면에
 t.querySelector('button').onclick=()=>t.remove();document.body.appendChild(t)}})();
 const COFFEE='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 9h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v2M12 3v2"/></svg>';
 fetch('/api/donate').then(r=>r.ok?r.json():null).then(o=>{if(!o||!o.on)return;
-const acc=[o.bank,o.account,o.holder&&('예금주 '+o.holder)].filter(Boolean).map(esc).join(' · ');
+const acc=[o.bank,o.account].filter(Boolean).map(esc).join(' · ');
 const box=$('donbox');box.innerHTML=`<h2 id="donh">${COFFEE}개발팁</h2><p>${esc(o.msg||'이적 소식을 매일 모으고 사이트를 운영하는 데 써요. 도움이 됐다면 커피 한 잔 값으로 응원해 주세요.')}</p>${o.account?`<div class="dacc"><span>${acc}</span></div>`:''}<div class="dbtns">${o.account?'<button type="button" class="dbtn pri" id="dcopy">계좌번호 복사</button>':''}${o.link?`<a class="dbtn${o.account?'':' pri'}" href="${esc(o.link)}" target="_blank" rel="noopener">송금 링크 열기</a>`:''}</div>`;
 box.hidden=false;
 const c=$('dcopy');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(o.account.replace(/[^0-9-]/g,''));c.textContent='복사했어요'}catch(e){c.textContent='길게 눌러 복사해 주세요'}setTimeout(()=>c.textContent='계좌번호 복사',2000);hit('view','donate:copy')};

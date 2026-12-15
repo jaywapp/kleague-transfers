@@ -98,6 +98,7 @@ aside{flex:1 1 300px;max-width:380px;padding:20px;display:flex;flex-direction:co
 .car div span:first-child{width:96px;flex:none;color:var(--sub);font-variant-numeric:tabular-nums}
 .vids a{display:block;font-size:13px;padding:4px 0}
 .note{margin:0;font-size:12px;color:var(--sub)}
+.asof{margin:0;padding:10px 16px;font-size:12px;color:var(--sub);border-bottom:1px solid var(--line)}
 .muted{margin:0;font-size:13px;color:var(--sub);background:var(--soft);border-radius:8px;padding:12px}
 .reps{list-style:none;margin:0;padding:0}
 .reps li{padding:14px 16px;border-bottom:1px solid var(--line2);display:flex;flex-direction:column;gap:4px;font-size:14px}
@@ -263,8 +264,8 @@ function render(){
   }else if((D.reporters||{})[S.club]){
     const R=D.reporters[S.club],ch=safeUrl(R.ch);LIST=[];
     const items=(R.reports||[]).slice().sort((a,b)=>(b.d||'').localeCompare(a.d||''));
-    main.innerHTML=`<section class="card clubhead" style="--cc:#D4A017"><div class="id"><span class="rb lg" aria-hidden="true">썰</span><div><h2>${esc(R.name)} · ${esc(R.who)}</h2><p>${esc(R.checked)} 확인${(R.srcs||[]).length?' · 출처: '+esc(R.srcs.join(', ')):''}</p></div></div><div class="stats"><div><p class="l">보도</p><p class="v">${items.length}</p></div>${ch?`<div><p class="l">채널</p><p class="m"><a href="${esc(ch)}" target="_blank" rel="noopener">유튜브 열기</a></p></div>`:''}</div></section>
-<section class="card" style="overflow:hidden">${items.length?`<ul class="reps">${items.map(r=>{const u=safeUrl(r.u),ru=safeUrl(r.ru),m=D.moves.find(x=>x.p===r.p);return `<li><div class="when">${esc(r.d||'날짜 미상')} · ${esc(r.pf||'')} <span class="pill ${r.tr==='original'?'official':'unverified'}">${esc(TR[r.tr]||'')}</span>${r.paid?' · 멤버십':''}</div><div>${m?emb(m.ti||m.fi,'sm'):''} <b>${esc(r.p||'')}</b> ${esc(r.c)}</div><div>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">원문 보기</a>`:''}${ru?`<a href="${esc(ru)}" target="_blank" rel="noopener">전달 글</a>`:''}</div></li>`}).join('')}</ul>`:'<p class="empty">아직 모은 보도가 없어요.</p>'}</section>`;
+    main.innerHTML=`<section class="card clubhead" style="--cc:#D4A017"><div class="id"><span class="rb lg" aria-hidden="true">썰</span><div><h2>${esc(R.name)} · ${esc(R.who)}</h2><p>${(R.srcs||[]).length?'출처: '+esc(R.srcs.join(', ')):''}</p></div></div><div class="stats"><div><p class="l">보도</p><p class="v">${items.length}</p></div>${ch?`<div><p class="l">채널</p><p class="m"><a href="${esc(ch)}" target="_blank" rel="noopener">유튜브 열기</a></p></div>`:''}</div></section>
+<section class="card" style="overflow:hidden">${R.checked?`<p class="asof">수집 기준 ${esc(R.checked.replace(/^\d{4}-0?(\d+)-0?(\d+)$/,'$1월 $2일'))}</p>`:''}${items.length?`<ul class="reps">${items.map(r=>{const u=safeUrl(r.u),ru=safeUrl(r.ru),m=D.moves.find(x=>x.p===r.p);return `<li><div class="when">${esc(r.d||'날짜 미상')} · ${esc(r.pf||'')} <span class="pill ${r.tr==='original'?'official':'unverified'}">${esc(TR[r.tr]||'')}</span>${r.paid?' · 멤버십':''}</div><div>${m?emb(m.ti||m.fi,'sm'):''} <b>${esc(r.p||'')}</b> ${esc(r.c)}</div><div>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">원문 보기</a>`:''}${ru?`<a href="${esc(ru)}" target="_blank" rel="noopener">전달 글</a>`:''}</div></li>`}).join('')}</ul>`:'<p class="empty">아직 모은 보도가 없어요.</p>'}</section>`;
   }else{
     const c=club(S.club);
     const ins=sortM(D.moves.filter(m=>m.ti===c.id&&pass(m))),outs=sortM(D.moves.filter(m=>m.fi===c.id&&pass(m)));

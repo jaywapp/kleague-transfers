@@ -52,6 +52,8 @@ nav.clubs .grp{margin:8px 12px 4px;font-size:11px;font-weight:600;color:var(--mu
 .em{width:28px;height:28px;object-fit:contain;flex:none}
 .em.sm{width:20px;height:20px}
 .em.lg{width:64px;height:64px}
+.em.ini{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;font-size:13px;line-height:1}
+.em.ini.sm{font-size:10px}.em.ini.lg{font-size:26px}
 .rb{width:28px;height:28px;border-radius:50%;background:#1B1712;color:#F6E27A;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
 .rb.lg{width:64px;height:64px;font-size:26px}
 main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
@@ -133,6 +135,7 @@ body:has(dialog[open]){overflow:hidden}
   header h1{font-size:22px}
   nav.clubs{position:static;max-width:none;flex:1 1 100%;flex-direction:row;overflow-x:auto;padding:6px;gap:4px;scrollbar-width:thin}
   nav.clubs .grp{display:none}
+  nav.clubs .grp.lgp{display:flex;align-items:center;margin:0 2px 0 6px;padding:0 6px;font-size:11px;white-space:nowrap;writing-mode:vertical-rl;letter-spacing:0;border-left:1px solid var(--line)}
   .crow{flex-direction:column;justify-content:center;min-width:64px;min-height:64px;padding:6px;gap:2px}
   .crow .nm{flex-direction:column;gap:2px;font-size:12px}
   .crow .ct{font-size:11px}
@@ -178,7 +181,7 @@ body:has(dialog[open]){overflow:hidden}
 <body>
 <div class="wrap">
 <header>
-<div><p class="k">K리그1 · 2027 겨울 이적시장</p><h1>구단별 이적현황</h1><p class="d" id="asof"></p></div>
+<div><p class="k">K리그1·2 · 2027 겨울 이적시장</p><h1>구단별 이적현황</h1><p class="d" id="asof"></p></div>
 <div class="hright"><button class="theme" id="theme" type="button" aria-pressed="false"></button><div class="legend" aria-label="확인 정도 표시">
 <span class="pill official">공식</span><span class="pill reported">보도</span><span class="pill unverified">미확인</span><span class="pill rumor">소문</span>
 </div></div>
@@ -215,7 +218,7 @@ try{const v=JSON.parse(localStorage.getItem('kl-board')||'{}');if(v.st)S.st=v.st
 const save=()=>{try{localStorage.setItem('kl-board',JSON.stringify({st:S.st,r:S.r}))}catch(e){}};
 const $=id=>document.getElementById(id);
 const club=id=>D.clubs.find(c=>c.id===id);
-const emb=(id,cls='')=>{const c=id&&club(id);return c&&c.e?`<img class="em ${cls}" src="${esc(c.e)}" alt="${esc(c.n)} 엠블럼" loading="lazy">`:''};
+const emb=(id,cls='')=>{const c=id&&club(id);if(!c)return '';return c.e?`<img class="em ${cls}" src="${esc(c.e)}" alt="${esc(c.n)} 엠블럼" loading="lazy">`:`<span class="em ini ${cls}" style="background:${esc(c.c||'#6B7280')}" aria-hidden="true">${esc((c.s||'').slice(0,1))}</span>`};
 const pass=m=>(S.st==='all'||(S.st==='sure'?['official','reported','registered'].includes(m.st):m.st===S.st))&&(S.r==='all'||m.r===S.r);
 const wide=()=>window.matchMedia('(min-width:1100px)').matches;
 function av(m){const p=D.people[m.p];return p&&p.ph?`<img class="av" src="${esc(p.ph.u)}" alt="" loading="lazy">`:`<span class="av" aria-hidden="true">${esc((m.p||'?').slice(0,1))}</span>`}
@@ -236,8 +239,10 @@ function nav(){
   const reps=Object.entries(R).map(([k,r])=>`<button class="crow" data-c="${esc(k)}" aria-current="${S.club===k&&!S.q}"><span class="nm"><span class="rb" aria-hidden="true">썰</span>${esc(r.name)}</span><span class="ct">${(r.reports||[]).length}건</span></button>`).join('');
   const favs=FAV.map(club).filter(Boolean),rest=D.clubs.filter(c=>!FAV.includes(c.id));
   const one=c=>{const i=D.moves.filter(m=>m.ti===c.id&&pass(m)).length,o=D.moves.filter(m=>m.fi===c.id&&pass(m)).length;return `<button class="crow" data-c="${esc(c.id)}" id="c-${esc(c.id)}" aria-current="${S.club===c.id&&!S.q}" aria-label="${esc(c.n)}${FAV.includes(c.id)?', 즐겨찾기':''}, 영입 ${i}, 방출 ${o}"><span class="nm">${emb(c.id)}<span>${esc(c.s)}</span>${FAV.includes(c.id)?'<span class="fav" aria-label="즐겨찾기">★</span>':''}</span><span class="ct"><span style="color:var(--in)">+${i}</span> <span style="color:var(--out)">−${o}</span></span></button>`};
-  const fv=favs.map(one).join(''),cl=rest.map(one).join('');
-  $('clubs').innerHTML=(fv?`<p class="grp">즐겨찾기</p>${fv}`:'')+(reps?`<p class="grp">기자</p>${reps}`:'')+`<p class="grp">${fv?'다른 구단':'구단'}</p>`+cl+(fv?'':'<p class="hint">구단 화면의 ☆ 버튼으로 즐겨찾기하면 위로 올라와요.</p>');
+  const fv=favs.map(one).join('');
+  const lgs=[...new Set(rest.map(c=>c.lg||'1'))].sort();
+  const cl=lgs.map(l=>`<p class="grp lgp">K리그${esc(l)}</p>`+rest.filter(c=>(c.lg||'1')===l).map(one).join('')).join('');
+  $('clubs').innerHTML=(fv?`<p class="grp">즐겨찾기</p>${fv}`:'')+(reps?`<p class="grp">기자</p>${reps}`:'')+cl+(fv?'':'<p class="hint">구단 화면의 ☆ 버튼으로 즐겨찾기하면 위로 올라와요.</p>');
 }
 function profile(m){
   if(!m)return `<p style="margin:0;font-size:14px;color:var(--sub)">목록에서 사람을 고르면 프로필, 연혁, 포지션이 여기에 나와요.</p>`;
@@ -265,7 +270,7 @@ function render(){
     const c=club(S.club);
     const ins=sortM(D.moves.filter(m=>m.ti===c.id&&pass(m))),outs=sortM(D.moves.filter(m=>m.fi===c.id&&pass(m)));
     LIST=ins.concat(outs);
-    main.innerHTML=`<section class="card clubhead" style="--cc:${esc(c.c)}"><div class="id">${emb(c.id,'lg')}<div><h2>${esc(c.n)}</h2><p>2027 K리그1</p></div></div><div class="stats" style="align-items:center"><button class="star" data-fav="${esc(c.id)}" aria-pressed="${FAV.includes(c.id)}"><span aria-hidden="true">${FAV.includes(c.id)?'★':'☆'}</span><span class="slbl">${FAV.includes(c.id)?'즐겨찾기 해제':'즐겨찾기'}</span></button><div><p class="l">감독</p><p class="m">${esc(c.m||'공석')}</p></div><div><p class="l">영입</p><p class="v" style="color:var(--in)">${ins.length}</p></div><div><p class="l">방출</p><p class="v" style="color:var(--out)">${outs.length}</p></div></div></section>
+    main.innerHTML=`<section class="card clubhead" style="--cc:${esc(c.c)}"><div class="id">${emb(c.id,'lg')}<div><h2>${esc(c.n)}</h2><p>2027 K리그${esc(c.lg||'1')}</p></div></div><div class="stats" style="align-items:center"><button class="star" data-fav="${esc(c.id)}" aria-pressed="${FAV.includes(c.id)}"><span aria-hidden="true">${FAV.includes(c.id)?'★':'☆'}</span><span class="slbl">${FAV.includes(c.id)?'즐겨찾기 해제':'즐겨찾기'}</span></button><div><p class="l">감독</p><p class="m">${esc(c.m||'공석')}</p></div><div><p class="l">영입</p><p class="v" style="color:var(--in)">${ins.length}</p></div><div><p class="l">방출</p><p class="v" style="color:var(--out)">${outs.length}</p></div></div></section>
 <div class="sidetabs" role="group" aria-label="들어온 사람, 나간 사람 보기"><button class="stab" data-side="in" aria-pressed="${S.side==='in'}">들어온 사람 <b>${ins.length}</b></button><button class="stab" data-side="out" aria-pressed="${S.side==='out'}">나간 사람 <b>${outs.length}</b></button></div><div class="cols" data-side="${S.side}"><section class="card colin" style="overflow:hidden"><h3>들어온 사람 <small>${ins.length}명</small></h3>${ins.length?ins.map((m,i)=>row(m,i,'in')).join(''):'<p class="empty">아직 들어온 사람이 없어요.</p>'}</section><section class="card colout" style="overflow:hidden"><h3>나간 사람 <small>${outs.length}명</small></h3>${outs.length?outs.map((m,i)=>row(m,i+ins.length,'out')).join(''):'<p class="empty">아직 나간 사람이 없어요.</p>'}</section></div>`;
   }
   if(S.sel&&!LIST.includes(S.sel))S.sel=null;

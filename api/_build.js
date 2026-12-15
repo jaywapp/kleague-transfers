@@ -1,4 +1,6 @@
 // 쿼리 결과를 화면(index.html)이 쓰는 data.json 모양으로 바꾼다.
+// 엠블럼 파일이 없는 구단(상무: 2027 연맹 직영, 공식 엠블럼 미정)
+const NO_EMBLEM = new Set(['sangmu']);
 const ROLE = { manager: 'M', coach: 'M', staff: 'M', player: 'P' };
 const yrs = (s, e) => s == null ? '' : e == null ? `${s}–` : s === e ? `${s}` : `${s}–${e}`;
 const put = (o, k, v) => { if (v !== null && v !== undefined && v !== '') o[k] = v; };
@@ -14,7 +16,7 @@ export function build(r, now = new Date()) {
       built_at: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(now),
       ...meta, live: true,
     },
-    clubs: r.clubs.map(c => ({ id: c.id, s: c.short_ko, n: c.name_ko, c: c.color, m: c.manager_ko, e: `emblems/${c.id}.png` })),
+    clubs: r.clubs.map(c => ({ id: c.id, s: c.short_ko, n: c.name_ko, c: c.color, m: c.manager_ko, lg: (c.league || 'K1').replace('K', ''), e: NO_EMBLEM.has(c.id) ? null : `emblems/${c.id}.png` })),
     moves: r.moves.map(m => {
       const o = { p: m.p, r: ROLE[m.role] || 'P', t: m.type, st: m.status };
       put(o, 'fi', m.fi); put(o, 'f', m.f); put(o, 'ti', m.ti); put(o, 'to', m.to);

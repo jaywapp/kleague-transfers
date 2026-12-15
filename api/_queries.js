@@ -2,7 +2,9 @@
 export const Q = {
   meta: `select key, value from site_meta`,
   window: `select season, kind::text as kind, to_char(opens_on,'YYYY-MM-DD') as opens, to_char(closes_on,'YYYY-MM-DD') as closes from transfer_windows order by season desc, id desc limit 1`,
-  clubs: `select id, short_ko, name_ko, color, manager_ko from clubs order by sort_order nulls last, id`,
+  clubs: `select c.id, c.short_ko, c.name_ko, c.color, c.manager_ko, cs.league::text as league
+    from clubs c left join club_seasons cs on cs.club_id=c.id and cs.season=2027
+    order by c.sort_order nulls last, c.id`,
   moves: `select t.id::text as id, p.name_ko as p, t.role::text as role, t.type::text as type, t.status::text as status,
       t.from_club_id as fi, coalesce(fc.short_ko, t.from_raw) as f, t.to_club_id as ti, coalesce(tc.short_ko, t.to_raw) as "to",
       to_char(t.announced_on,'YYYY-MM-DD') as d, t.contract_until as u, t.note,

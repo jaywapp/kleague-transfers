@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>방문 통계 · K리그 이적현황</title>
+<link rel="icon" href="/icons/icon-192.png">
+<script>try{const t=localStorage.getItem('kl-theme');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){document.documentElement.dataset.theme='light'}</script>
+<style>
+:root{color-scheme:light;--bg:#F5F6F8;--card:#fff;--line:#E2E5EA;--ink:#15181E;--sub:#4B5563;--mute:#6B7280;--soft:#F3F4F6;--in:#166534;--out:#9A3412;--acc:#1D4ED8;--tip:#B45309;--field:#fff;--fline:#C9CED6}
+html[data-theme=dark]{color-scheme:dark;--bg:#0F1216;--card:#181C22;--line:#2A2F37;--ink:#E8EAED;--sub:#A3AAB5;--mute:#8B93A0;--soft:#20252D;--in:#4ADE80;--out:#FB923C;--acc:#7FB0FF;--tip:#F5B95B;--field:#14181D;--fline:#3A404A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px calc(40px + env(safe-area-inset-bottom))}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.hd .k{margin:0;font-size:13px;font-weight:600;color:var(--sub);letter-spacing:.04em}
+.hd h1{margin:2px 0 0;font-size:24px}
+.hd a{font-size:13px;color:var(--sub)}
+.seg{display:flex;gap:6px;margin-top:14px}
+.seg button{font:inherit;font-size:13px;padding:8px 14px;min-height:36px;border-radius:999px;border:1px solid var(--fline);background:var(--field);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.kpi div,.box,.gate{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi p{margin:0}.kpi .l{font-size:12px;color:var(--sub)}
+.kpi .v{font-size:26px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:12px;color:var(--in)}.kpi .d.dn{color:var(--out)}.kpi .d.eq{color:var(--mute)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.box h2{margin:0 0 10px;font-size:14px}
+.chart{display:flex;align-items:flex-end;gap:4px;height:120px}
+.chart div{flex:1;background:var(--acc);border-radius:3px 3px 0 0;min-height:2px}
+.chart div.t{background:var(--tip)}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:6px}
+.rk{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13px;margin:7px 0}
+.rk .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk .b{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.rk .b i{display:block;height:100%;background:var(--acc)}
+.rk .c{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)}
+.empty{margin:0;font-size:13px;color:var(--mute)}
+.split{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 8px;background:var(--soft)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--sub)}
+.lg b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.note{margin-top:14px;font-size:12px;color:var(--mute);line-height:1.6}
+.gate{max-width:420px;margin:40px auto 0;padding:20px}
+.gate h1{margin:0 0 6px;font-size:20px}
+.gate p{margin:0 0 14px;font-size:14px;color:var(--sub);line-height:1.5}
+.gate input[type=password]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid var(--fline);background:var(--field);color:var(--ink)}
+.gate label.rm{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:14px;color:var(--sub)}
+.gate button,.out{font:inherit;font-size:14px;padding:10px 16px;min-height:40px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;font-weight:600}
+.out{background:transparent;color:var(--sub);border:1px solid var(--fline);font-weight:500;font-size:13px;padding:6px 12px;min-height:32px}
+.err{color:var(--out);font-size:13px;margin-top:10px}
+[hidden]{display:none!important}
+@media (max-width:720px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}.hd h1{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<form class="gate" id="gate" hidden>
+  <h1>방문 통계</h1>
+  <p id="gmsg">운영자 전용 페이지예요. 열쇠 문구를 넣어 주세요.</p>
+  <input type="text" name="username" value="stats" autocomplete="username" hidden>
+  <input type="password" id="key" name="password" autocomplete="current-password" aria-label="열쇠 문구" required>
+  <label class="rm"><input type="checkbox" id="rem" checked>이 기기에서 기억하기</label>
+  <button type="submit">열기</button>
+  <p class="err" id="gerr" role="alert" hidden></p>
+</form>
+<div id="app" hidden>
+  <div class="hd"><div><p class="k">운영자 전용</p><h1>방문 통계</h1></div><div style="display:flex;gap:10px;align-items:center"><a href="/">사이트로</a><button class="out" id="out" type="button">잠그기</button></div></div>
+  <div class="seg" role="group" aria-label="기간"><button type="button" data-r="1">오늘</button><button type="button" data-r="7">7일</button><button type="button" data-r="30">30일</button></div>
+  <div id="body"><p class="note">불러오는 중이에요…</p></div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('ko-KR');
+let KEY='',R=7,NAMES={},LAST=null;
+try{KEY=localStorage.getItem('kl-stats-key')||''}catch(e){}
+fetch('/api/data').then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{if(!d)return;(d.clubs||[]).forEach(c=>NAMES[c.id]=c.s||c.n);Object.entries(d.reporters||{}).forEach(([k,v])=>NAMES[k]=(v.name||k)+' 탭');if(LAST)render(LAST)});
+const REF=[[/(^|\.)fmkorea\.com$/,'에펨코리아'],[/(^|\.)naver\.com$/,'네이버'],[/(^|\.)(x\.com|twitter\.com|t\.co)$/,'X(트위터)'],[/(^|\.)kakao(talk|cdn)?\.(com|co\.kr|net)$/,'카카오'],[/(^|\.)google\.[a-z.]+$/,'구글'],[/(^|\.)daum\.net$/,'다음'],[/(^|\.)instagram\.com$/,'인스타그램'],[/(^|\.)facebook\.com$/,'페이스북'],[/(^|\.)youtube\.com$/,'유튜브'],[/(^|\.)dcinside\.com$/,'디시인사이드'],[/(^|\.)theqoo\.net$/,'더쿠'],[/(^|\.)k-league-transfers\.kr$|kleague-transfers\.vercel\.app$/,'이 사이트 다른 주소']];
+const refName=h=>{if(!h)return'바로 입력·앱';for(const[re,n]of REF)if(re.test(h))return n;return h};
+const delta=(a,b,unit)=>{a=Number(a||0);b=Number(b||0);const d=a-b;if(!b&&!a)return'<p class="d eq">아직 기록 없음</p>';const cls=d>0?'':d<0?' dn':' eq';return `<p class="d${cls}">${unit} ${d>0?'+':''}${fmt(d)}</p>`};
+const rank=(t,rows,name)=>{if(!rows.length)return `<div class="box"><h2>${t}</h2><p class="empty">이 기간에는 기록이 없어요.</p></div>`;const m=Math.max(...rows.map(r=>r.n))||1;return `<div class="box"><h2>${t}</h2>${rows.map(r=>`<div class="rk"><span class="n" title="${esc(name(r.k))}">${esc(name(r.k))}</span><span class="b"><i style="width:${(r.n/m*100).toFixed(0)}%"></i></span><span class="c">${fmt(r.n)}</span></div>`).join('')}</div>`};
+function show(gate,msg){$('gate').hidden=!gate;$('app').hidden=gate;if(gate){$('gerr').hidden=!msg;$('gerr').textContent=msg||'';$('key').focus()}}
+function render(o){
+  const k=o.kpi,back=k.total?Math.round(k.back/k.total*100):0,mx=Math.max(1,...o.days.map(d=>d.n));
+  const md=s=>{const[,m,d]=s.split('-');return `${+m}월 ${+d}일`};
+  const dv=o.device,dt=(dv.mobile+dv.desktop+dv.app)||1,pc=v=>Math.round(v/dt*100);
+  const lbl={1:'오늘',7:'최근 7일',30:'최근 30일'}[o.range];
+  $('body').innerHTML=`<div class="kpi">
+<div><p class="l">오늘 방문자</p><p class="v">${fmt(k.v_today)}</p>${delta(k.v_today,k.v_yest,'어제보다')}</div>
+<div><p class="l">오늘 조회</p><p class="v">${fmt(k.pv_today)}</p>${delta(k.pv_today,k.pv_yest,'어제보다')}</div>
+<div><p class="l">7일 방문자</p><p class="v">${fmt(k.v_7)}</p>${delta(k.v_7,k.v_prev7,'지난주보다')}</div>
+<div><p class="l">다시 온 사람 (7일)</p><p class="v">${back}%</p><p class="d eq">${fmt(k.back)}명 / ${fmt(k.total)}명</p></div></div>
+<div class="box" style="margin-top:12px"><h2>하루 방문자 (최근 14일)</h2><div class="chart">${o.days.map((d,i)=>`<div class="${i===o.days.length-1?'t':''}" style="height:${(d.n/mx*100).toFixed(0)}%" title="${md(d.d)} ${fmt(d.n)}명"></div>`).join('')}</div><div class="axis"><span>${md(o.days[0].d)}</span><span>오늘</span></div></div>
+<div class="grid2">${rank('많이 본 구단 · '+lbl,o.clubs,k=>NAMES[k]||k)}${rank('많이 본 선수·감독 · '+lbl,o.people,k=>k)}${rank('어디서 왔나 · '+lbl,o.refs,refName)}
+<div class="box"><h2>기기 · ${lbl}</h2><div class="split"><i style="width:${pc(dv.mobile)}%;background:var(--acc)"></i><i style="width:${pc(dv.desktop)}%;background:var(--mute)"></i><i style="width:${pc(dv.app)}%;background:var(--tip)"></i></div><div class="lg"><span><b style="background:var(--acc)"></b>휴대폰 ${pc(dv.mobile)}%</span><span><b style="background:var(--mute)"></b>데스크톱 ${pc(dv.desktop)}%</span><span><b style="background:var(--tip)"></b>설치한 앱 ${pc(dv.app)}%</span></div><h2 style="margin-top:14px">개발팁 · ${lbl}</h2><div class="lg"><span>상자 열기 ${fmt(o.tip.open)}회</span><span>계좌 복사 ${fmt(o.tip.copy)}회</span></div></div></div>
+<p class="note">방문자는 기기마다 따로 세요. 이름, IP 주소, 쿠키는 저장하지 않고, 검색 로봇은 빼고 세요. 날짜는 한국 시간 기준이에요. ${new Date(o.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}에 불러왔어요.</p>`;
+}
+async function load(){
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.r===R)));
+  let r;try{r=await fetch('/api/stats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:KEY,range:R})})}catch(e){$('body').innerHTML='<p class="note">연결이 끊겼어요. 잠시 뒤 다시 열어 주세요.</p>';return false}
+  if(r.status===401){KEY='';try{localStorage.removeItem('kl-stats-key')}catch(e){}show(true,'열쇠 문구가 맞지 않아요.');return false}
+  if(r.status===503){show(true);$('gmsg').textContent='아직 열쇠 문구가 설정되지 않았어요. Vercel 환경 변수 STATS_KEY에 8자 이상으로 넣고 다시 배포하면 열려요.';return false}
+  if(!r.ok){$('body').innerHTML='<p class="note">통계를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>';return false}
+  show(false);render(LAST=await r.json());return true;
+}
+$('gate').onsubmit=async e=>{e.preventDefault();KEY=$('key').value.trim();if(!KEY)return;if(await load()){$('key').value='';try{if($('rem').checked)localStorage.setItem('kl-stats-key',KEY)}catch(e){}}};
+$('out').onclick=()=>{KEY='';try{localStorage.removeItem('kl-stats-key')}catch(e){}$('body').innerHTML='';show(true)};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{R=+b.dataset.r;load()});
+if(KEY){show(false);load()}else show(true);
+</script>
+</body>
+</html>

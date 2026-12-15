@@ -1,0 +1,80 @@
+// POST /api/stats: 운영자 전용 방문 통계. 본문 {key, range: 1|7|30}.
+// 열쇠 문구는 Jay가 Vercel 환경 변수 STATS_KEY에 직접 넣는다(8자 이상). 비어 있으면 통계는 꺼져 있다.
+// 읽기는 TRACK_DATABASE_URL(visits 표 INSERT·SELECT만 되는 계정)로 한다. 이름·IP는 애초에 저장하지 않는다.
+import { neon } from '@neondatabase/serverless';
+import { createHash, timingSafeEqual } from 'node:crypto';
+
+const h = s => createHash('sha256').update(String(s)).digest();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const DAY = "(at AT TIME ZONE 'Asia/Seoul')::date";
+const TODAY = "(now() AT TIME ZONE 'Asia/Seoul')::date";
+const NOT_TIP = "coalesce(view,'') NOT LIKE 'donate:%'";
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Robots-Tag', 'noindex');
+  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).end(); }
+  const want = process.env.STATS_KEY || '';
+  const url = process.env.TRACK_DATABASE_URL;
+  if (want.length < 8 || !url) return res.status(503).json({ error: 'not_configured' });
+  let b = req.body;
+  if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
+  if (!b || typeof b !== 'object') b = {};
+  if (!timingSafeEqual(h(want), h(b.key || ''))) { await sleep(800); return res.status(401).json({ error: 'bad_key' }); }
+  const r = [1, 7, 30].includes(Number(b.range)) ? Number(b.range) : 7;
+  const FROM = `${TODAY} - ${r - 1}`;
+  try {
+    const sql = neon(url);
+    const q = s => sql.query(s);
+    const [kpi, days, top, ppl, refs, dev, tip] = await Promise.all([
+      q(`SELECT
+           count(DISTINCT vid) FILTER (WHERE ${DAY} = ${TODAY}) AS v_today,
+           count(DISTINCT vid) FILTER (WHERE ${DAY} = ${TODAY} - 1) AS v_yest,
+           count(*) FILTER (WHERE ${DAY} = ${TODAY} AND ${NOT_TIP}) AS pv_today,
+           count(*) FILTER (WHERE ${DAY} = ${TODAY} - 1 AND ${NOT_TIP}) AS pv_yest,
+           count(DISTINCT vid) FILTER (WHERE ${DAY} > ${TODAY} - 7) AS v_7,
+           count(DISTINCT vid) FILTER (WHERE ${DAY} <= ${TODAY} - 7 AND ${DAY} > ${TODAY} - 14) AS v_prev7
+         FROM visits WHERE at > now() - interval '15 days'`),
+      q(`SELECT to_char(d, 'YYYY-MM-DD') AS d, count(DISTINCT v.vid) AS n
+         FROM generate_series(${TODAY} - 13, ${TODAY}, interval '1 day') AS d
+         LEFT JOIN visits v ON (v.at AT TIME ZONE 'Asia/Seoul')::date = d::date
+         GROUP BY d ORDER BY d`),
+      q(`SELECT view AS k, count(*) AS n FROM visits
+         WHERE ${DAY} >= ${FROM} AND view IS NOT NULL AND view <> '' AND view <> 'home'
+           AND view NOT LIKE 'p:%' AND view NOT LIKE 'donate:%'
+         GROUP BY view ORDER BY n DESC LIMIT 5`),
+      q(`SELECT substr(view, 3) AS k, count(*) AS n FROM visits
+         WHERE ${DAY} >= ${FROM} AND view LIKE 'p:%'
+         GROUP BY view ORDER BY n DESC LIMIT 5`),
+      q(`SELECT coalesce(ref_host, '') AS k, count(DISTINCT vid) AS n FROM visits
+         WHERE ${DAY} >= ${FROM} AND kind = 'page'
+         GROUP BY 1 ORDER BY n DESC LIMIT 5`),
+      q(`SELECT count(DISTINCT vid) FILTER (WHERE device = 'mobile' AND NOT app) AS mobile,
+                count(DISTINCT vid) FILTER (WHERE device = 'desktop' AND NOT app) AS desktop,
+                count(DISTINCT vid) FILTER (WHERE app) AS app
+         FROM visits WHERE ${DAY} >= ${FROM}`),
+      q(`SELECT count(*) FILTER (WHERE view = 'donate:open') AS open,
+                count(*) FILTER (WHERE view = 'donate:copy') AS copy
+         FROM visits WHERE ${DAY} >= ${FROM}`),
+    ]);
+    const back = await q(`WITH r AS (SELECT DISTINCT vid FROM visits WHERE vid IS NOT NULL AND ${DAY} > ${TODAY} - 7)
+      SELECT count(*) AS total,
+             count(*) FILTER (WHERE (SELECT count(DISTINCT (v.at AT TIME ZONE 'Asia/Seoul')::date) FROM visits v WHERE v.vid = r.vid) >= 2) AS back
+      FROM r`);
+    const n = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v == null ? v : (isNaN(v) ? v : Number(v))]));
+    return res.status(200).json({
+      range: r,
+      at: new Date().toISOString(),
+      kpi: { ...n(kpi[0]), ...n(back[0]) },
+      days: days.map(n),
+      clubs: top.map(n),
+      people: ppl.map(n),
+      refs: refs.map(n),
+      device: n(dev[0]),
+      tip: n(tip[0]),
+    });
+  } catch (e) {
+    console.error('api/stats failed', e && e.message);
+    return res.status(502).json({ error: 'db_unavailable' });
+  }
+}

@@ -124,14 +124,17 @@ dialog .in{padding:20px;display:flex;flex-direction:column;gap:16px}
 .hright{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 .hbtns{display:flex;gap:8px}
 [hidden]{display:none!important}
-.donbox{margin:16px 0;padding:16px}
-.donbox h2{margin:0 0 6px;font-size:15px}
-.donbox p{margin:0 0 10px;font-size:13px;color:var(--sub);line-height:1.5}
-.dacc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border-radius:8px;background:var(--soft);font-size:14px}
+:root{--tip:#B45309;--tipbg:#FFF7E8}html[data-theme=dark]{--tip:#F5B95B;--tipbg:#2A2214}
+.donbox{margin:16px 0;padding:16px;background:var(--tipbg);border-color:color-mix(in srgb,var(--tip) 35%,transparent)}
+.donbox h2{margin:0 0 6px;font-size:16px;display:flex;align-items:center;gap:8px}
+.donbox h2 svg{color:var(--tip)}
+.donbox p{margin:0 0 10px;font-size:14px;color:var(--sub);line-height:1.5}
+#don{border-color:var(--tip);color:var(--tip);font-weight:600}
+.dacc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border-radius:8px;background:var(--card);font-size:14px}
 .dacc b{font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .dbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .dbtn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;border-radius:999px;font-size:13px;cursor:pointer;background:var(--field);border:1px solid var(--fline);color:var(--ink);text-decoration:none}
-.dbtn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dbtn.pri{background:var(--tip);color:var(--bg);border-color:var(--tip);font-weight:600}
 .tip{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50;margin:0 auto;max-width:420px;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 24px var(--shadow);font-size:14px;line-height:1.5}
 .tip button{margin-top:8px;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--fline);background:var(--field);cursor:pointer}
 .star{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:8px 14px;min-height:40px;border-radius:999px;cursor:pointer;background:var(--field);border:1px solid var(--fline)}
@@ -337,13 +340,13 @@ b.onclick=async()=>{if(ev){ev.prompt();await ev.userChoice;ev=null;b.hidden=true
 if(document.querySelector('.tip'))return;const t=document.createElement('div');t.className='tip';t.setAttribute('role','dialog');
 t.innerHTML='Safari 아래쪽 <b>공유</b> 버튼을 누르고 <b>홈 화면에 추가</b>를 고르면 앱처럼 쓸 수 있어요.<br><button type="button">닫기</button>';
 t.querySelector('button').onclick=()=>t.remove();document.body.appendChild(t)}})();
-const HEART='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.4 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 22.7 8.4 21.2 11.4 19 15.6 12 20 12 20z"/></svg>';
+const COFFEE='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 9h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v2M12 3v2"/></svg>';
 fetch('/api/donate').then(r=>r.ok?r.json():null).then(o=>{if(!o||!o.on)return;
 const acc=[o.bank,o.account,o.holder&&('예금주 '+o.holder)].filter(Boolean).map(esc).join(' · ');
-const box=$('donbox');box.innerHTML=`<h2 id="donh">후원하기</h2><p>${esc(o.msg||'이 사이트가 도움이 됐다면 후원으로 응원해 주세요. 서버와 도메인 유지에 써요.')}</p>${o.account?`<div class="dacc"><span>${acc}</span></div>`:''}<div class="dbtns">${o.account?'<button type="button" class="dbtn pri" id="dcopy">계좌번호 복사</button>':''}${o.link?`<a class="dbtn${o.account?'':' pri'}" href="${esc(o.link)}" target="_blank" rel="noopener">송금 링크 열기</a>`:''}</div>`;
+const box=$('donbox');box.innerHTML=`<h2 id="donh">${COFFEE}개발팁</h2><p>${esc(o.msg||'이적 소식을 매일 모으고 사이트를 운영하는 데 써요. 도움이 됐다면 커피 한 잔 값으로 응원해 주세요.')}</p>${o.account?`<div class="dacc"><span>${acc}</span></div>`:''}<div class="dbtns">${o.account?'<button type="button" class="dbtn pri" id="dcopy">계좌번호 복사</button>':''}${o.link?`<a class="dbtn${o.account?'':' pri'}" href="${esc(o.link)}" target="_blank" rel="noopener">송금 링크 열기</a>`:''}</div>`;
 box.hidden=false;
 const c=$('dcopy');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(o.account.replace(/[^0-9-]/g,''));c.textContent='복사했어요'}catch(e){c.textContent='길게 눌러 복사해 주세요'}setTimeout(()=>c.textContent='계좌번호 복사',2000);hit('view','donate:copy')};
-const b=$('don');b.innerHTML=HEART+'<span class="lbl">후원</span>';b.setAttribute('aria-label','후원 안내 보기');b.hidden=false;
+const b=$('don');b.innerHTML=COFFEE+'<span class="lbl">개발팁</span>';b.setAttribute('aria-label','개발팁 안내 보기');b.hidden=false;
 b.onclick=()=>{box.scrollIntoView({behavior:'smooth',block:'center'});hit('view','donate:open')}}).catch(()=>{});
 const hit=(()=>{let v=null,n=0;try{v=localStorage.getItem('kl-vid');if(!v){v=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem('kl-vid',v)}}catch(e){}
 const app=matchMedia('(display-mode: standalone)').matches||!!navigator.standalone,d=matchMedia('(max-width: 720px)').matches?'m':'d';

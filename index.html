@@ -103,7 +103,6 @@ aside{flex:1 1 300px;max-width:380px;padding:20px;display:flex;flex-direction:co
 .reps li{padding:14px 16px;border-bottom:1px solid var(--line2);display:flex;flex-direction:column;gap:4px;font-size:14px}
 .reps .when{font-size:12px;color:var(--sub);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .reps a{font-size:12px;margin-right:10px}
-.repnote{margin:0;padding:12px 16px;font-size:13px;color:var(--body2);background:var(--warn);border-bottom:1px solid var(--line)}
 footer{font-size:12px;color:var(--sub)}
 footer h2{font-size:14px;color:var(--ink);margin:0 0 6px}
 footer p{margin:4px 0}
@@ -265,7 +264,7 @@ function render(){
     const R=D.reporters[S.club],ch=safeUrl(R.ch);LIST=[];
     const items=(R.reports||[]).slice().sort((a,b)=>(b.d||'').localeCompare(a.d||''));
     main.innerHTML=`<section class="card clubhead" style="--cc:#D4A017"><div class="id"><span class="rb lg" aria-hidden="true">썰</span><div><h2>${esc(R.name)} · ${esc(R.who)}</h2><p>${esc(R.checked)} 확인${(R.srcs||[]).length?' · 출처: '+esc(R.srcs.join(', ')):''}</p></div></div><div class="stats"><div><p class="l">보도</p><p class="v">${items.length}</p></div>${ch?`<div><p class="l">채널</p><p class="m"><a href="${esc(ch)}" target="_blank" rel="noopener">유튜브 열기</a></p></div>`:''}</div></section>
-<section class="card" style="overflow:hidden">${R.status?`<p class="repnote">${esc(R.status)}</p>`:''}${items.length?`<ul class="reps">${items.map(r=>{const u=safeUrl(r.u),ru=safeUrl(r.ru),m=D.moves.find(x=>x.p===r.p);return `<li><div class="when">${esc(r.d||'날짜 미상')} · ${esc(r.pf||'')} <span class="pill ${r.tr==='original'?'official':'unverified'}">${esc(TR[r.tr]||'')}</span>${r.paid?' · 멤버십':''}</div><div>${m?emb(m.ti||m.fi,'sm'):''} <b>${esc(r.p||'')}</b> ${esc(r.c)}</div><div>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">원문 보기</a>`:''}${ru?`<a href="${esc(ru)}" target="_blank" rel="noopener">전달 글</a>`:''}</div></li>`}).join('')}</ul>`:'<p class="empty">아직 모은 보도가 없어요.</p>'}</section>`;
+<section class="card" style="overflow:hidden">${items.length?`<ul class="reps">${items.map(r=>{const u=safeUrl(r.u),ru=safeUrl(r.ru),m=D.moves.find(x=>x.p===r.p);return `<li><div class="when">${esc(r.d||'날짜 미상')} · ${esc(r.pf||'')} <span class="pill ${r.tr==='original'?'official':'unverified'}">${esc(TR[r.tr]||'')}</span>${r.paid?' · 멤버십':''}</div><div>${m?emb(m.ti||m.fi,'sm'):''} <b>${esc(r.p||'')}</b> ${esc(r.c)}</div><div>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">원문 보기</a>`:''}${ru?`<a href="${esc(ru)}" target="_blank" rel="noopener">전달 글</a>`:''}</div></li>`}).join('')}</ul>`:'<p class="empty">아직 모은 보도가 없어요.</p>'}</section>`;
   }else{
     const c=club(S.club);
     const ins=sortM(D.moves.filter(m=>m.ti===c.id&&pass(m))),outs=sortM(D.moves.filter(m=>m.fi===c.id&&pass(m)));

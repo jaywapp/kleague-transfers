@@ -1,0 +1,26 @@
+// 화면에 필요한 데이터를 Neon에서 읽는 쿼리. 날짜는 문자열로, id는 텍스트로 꺼낸다.
+export const Q = {
+  meta: `select key, value from site_meta`,
+  window: `select season, kind::text as kind, to_char(opens_on,'YYYY-MM-DD') as opens, to_char(closes_on,'YYYY-MM-DD') as closes from transfer_windows order by season desc, id desc limit 1`,
+  clubs: `select id, short_ko, name_ko, color, manager_ko from clubs order by sort_order nulls last, id`,
+  moves: `select t.id::text as id, p.name_ko as p, t.role::text as role, t.type::text as type, t.status::text as status,
+      t.from_club_id as fi, coalesce(fc.short_ko, t.from_raw) as f, t.to_club_id as ti, coalesce(tc.short_ko, t.to_raw) as "to",
+      to_char(t.announced_on,'YYYY-MM-DD') as d, t.contract_until as u, t.note,
+      (select s.id::text from transfer_sources ts join sources s on s.id=ts.source_id
+         where ts.transfer_id=t.id and s.kind <> 'wiki' order by s.published_at desc nulls last, s.id limit 1) as src
+    from transfers t join people p on p.id=t.person_id
+    left join clubs fc on fc.id=t.from_club_id left join clubs tc on tc.id=t.to_club_id
+    where t.status <> 'cancelled'
+    order by t.announced_on desc nulls last, t.created_at, t.id`,
+  sources: `select id::text as id, publisher, title, url, to_char(published_at at time zone 'Asia/Seoul','YYYY-MM-DD') as d from sources where kind <> 'wiki' order by id`,
+  people: `select id::text as id, name_ko, role::text as role, to_char(birth_date,'YYYY-MM-DD') as b, nationality, position_group::text as pos,
+      position_detail as det, height_cm as h, ext_ids->>'profile' as src, career_stale
+    from people where birth_date is not null order by name_ko`,
+  career: `select person_id::text as pid, club_raw, start_year, end_year from career_entries order by person_id, sort_order, id`,
+  photos: `select person_id::text as pid, url, license, author, file_page from v_photos_public order by person_id, id`,
+  videos: `select person_id::text as pid, channel, title, url, to_char(published_at,'YYYY-MM-DD') as d from videos order by person_id, published_at desc nulls last, id`,
+  reporters: `select id, name, full_name, channel_url, status, source_labels, to_char(checked_on,'YYYY-MM-DD') as checked from reporters order by id`,
+  reports: `select r.id::text as id, coalesce(p.name_ko, r.person_name, '') as p, to_char(r.reported_on,'YYYY-MM-DD') as d, r.platform, r.trace,
+      r.claim, r.original_url, r.repost_url, r.paywalled, r.reporter
+    from reporter_reports r left join people p on p.id=r.person_id order by r.reported_on desc nulls last, r.id`,
+};

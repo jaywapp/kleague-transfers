@@ -21,6 +21,8 @@ export function build(r, now = new Date()) {
       const o = { p: m.p, r: ROLE[m.role] || 'P', t: m.type, st: m.status };
       put(o, 'fi', m.fi); put(o, 'f', m.f); put(o, 'ti', m.ti); put(o, 'to', m.to);
       put(o, 'd', m.d); put(o, 'u', m.u); o.src = m.src || 'nw'; put(o, 'note', m.note);
+      // 감독·코치·스태프 구분(rl)과 세부 직책(det). 코치는 생년월일이 없어 people에 안 실릴 수 있어 이동에 함께 싣는다.
+      if (o.r === 'M') { o.rl = m.role; put(o, 'det', m.det); }
       return o;
     }),
     sources: Object.fromEntries(r.sources.map(s => [s.id, { pub: s.publisher, title: s.title, url: s.url, d: s.d }])),

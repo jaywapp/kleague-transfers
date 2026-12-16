@@ -212,7 +212,7 @@ body:has(dialog[open]){overflow:hidden}
 </header>
 <div class="tools">
 <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="이름으로 전체 구단에서 찾기" aria-label="이름 검색" autocomplete="off"></label>
-<div class="filters"><div class="chips" id="stf" role="group" aria-label="확인 정도"></div><span class="fsep" aria-hidden="true"></span><div class="chips" id="rf" role="group" aria-label="감독·선수"></div></div>
+<div class="filters"><div class="chips" id="stf" role="group" aria-label="확인 정도"></div><span class="fsep" aria-hidden="true"></span><div class="chips" id="rf" role="group" aria-label="감독·코치·선수"></div></div>
 </div>
 <div class="layout">
 <nav class="clubs" id="clubs" aria-label="구단"></nav>
@@ -231,11 +231,16 @@ const T={permanent:'완전이적',loan:'임대',loan_return:'임대 복귀',loan
 const SL={official:'공식',reported:'보도',registered:'등록',unverified:'미확인',rumor:'소문',cancelled:'무산'};
 const RANK={registered:0,official:1,reported:2,unverified:3,rumor:4,cancelled:5};
 const STF=[['all','전체'],['sure','공식·보도'],['unverified','미확인'],['rumor','소문']];
-const RF=[['all','감독·선수'],['M','감독만'],['P','선수만']];
+const RF=[['all','감독·코치·선수'],['M','감독·코치만'],['P','선수만']];
+const RL={manager:'감독',coach:'코치',staff:'스태프'};
+// 감독·코치·스태프 라벨. 코치·스태프는 세부 직책(수석코치 등)을 먼저 쓴다. 예전 저장본에는 rl이 없어 감독으로 본다.
+const roleOf=m=>{if(m.r!=='M')return '';const k=m.rl||'manager',p=D.people[m.p];return k==='manager'?'감독':(m.det||(p&&p.det)||RL[k]||'코치')};
+const typeOf=m=>(m.t==='appointment'||m.t==='departure')?`${roleOf(m)||'감독'} ${m.t==='appointment'?'선임':'결별'}`:(T[m.t]||m.t);
+const roleRank=m=>m.r!=='M'?0:(m.rl||'manager')==='manager'?-2:-1;
 const TR={original:'원문 확인',repost_only:'커뮤니티 전달',unconfirmed:'원문 미확인'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
-const sortM=a=>a.slice().sort((x,y)=>((x.r==='M'?-1:0)-(y.r==='M'?-1:0))||((RANK[x.st]??9)-(RANK[y.st]??9))||((y.d||'').localeCompare(x.d||'')));
+const sortM=a=>a.slice().sort((x,y)=>(roleRank(x)-roleRank(y))||((RANK[x.st]??9)-(RANK[y.st]??9))||((y.d||'').localeCompare(x.d||'')));
 let D=null,S={club:'',q:'',st:'all',r:'all',sel:null,side:'in'},LIST=[],FAV=[];
 try{FAV=JSON.parse(localStorage.getItem('kl-fav')||'[]').filter(x=>typeof x==='string')}catch(e){}
 const saveFav=()=>{try{localStorage.setItem('kl-fav',JSON.stringify(FAV))}catch(e){}};
@@ -248,10 +253,10 @@ const pass=m=>(S.st==='all'||(S.st==='sure'?['official','reported','registered']
 const wide=()=>window.matchMedia('(min-width:1100px)').matches;
 function av(m){const p=D.people[m.p];return p&&p.ph?`<img class="av" src="${esc(p.ph.u)}" alt="" loading="lazy">`:`<span class="av" aria-hidden="true">${esc((m.p||'?').slice(0,1))}</span>`}
 function row(m,i,dir){
-  const p=D.people[m.p],pos=m.r==='M'?'감독':(p&&p.pos)||'';
+  const p=D.people[m.p],pos=m.r==='M'?roleOf(m):(p&&p.pos)||'';
   const oid=dir==='in'?m.fi:dir==='out'?m.ti:null;
   const other=dir==='in'?(m.f?m.f+'에서':''):dir==='out'?(m.to||''):`${m.f||'—'} → ${m.to||'—'}`;
-  const bits=[other,T[m.t]||m.t,m.d?m.d.slice(5).replace('-','/'):''].filter(Boolean).join(' · ');
+  const bits=[other,typeOf(m),m.d?m.d.slice(5).replace('-','/'):''].filter(Boolean).join(' · ');
   const cur=S.sel===m;
   return `<button class="mrow" data-i="${i}" aria-current="${cur}"><span class="who">${av(m)}<span class="t"><span class="n">${esc(m.p)}${pos?`<small>${esc(pos)}</small>`:''}</span><span class="s">${oid?emb(oid,'sm'):''}${esc(bits)}</span></span></span><span class="pill ${esc(m.st)}">${esc(SL[m.st]||m.st)}</span></button>`;
 }
@@ -272,9 +277,9 @@ function nav(){
 function profile(m){
   if(!m)return `<p style="margin:0;font-size:14px;color:var(--sub)">목록에서 사람을 고르면 프로필, 연혁, 포지션이 여기에 나와요.</p>`;
   const p=D.people[m.p],ph=p&&p.ph,src=D.sources[m.src];
-  const role=m.r==='M'?'감독':[(p&&p.pos),(p&&p.det)].filter(Boolean).join(' · ')||'포지션 미상';
-  const facts=p?[['생년월일',p.b],['국적',(p.nat||[]).join(', ')],['포지션',m.r==='M'?'감독':[p.pos,p.det].filter(Boolean).join(' · ')],['키',p.h?p.h+'cm':'']].filter(f=>f[1]):[];
-  const detail=[T[m.t]||m.t,m.d,m.fee,m.u?m.u+'까지':'',m.note].filter(Boolean).join(' · ');
+  const role=m.r==='M'?roleOf(m):[(p&&p.pos),(p&&p.det)].filter(Boolean).join(' · ')||'포지션 미상';
+  const facts=p?[['생년월일',p.b],['국적',(p.nat||[]).join(', ')],[m.r==='M'?'직책':'포지션',m.r==='M'?roleOf(m):[p.pos,p.det].filter(Boolean).join(' · ')],['키',p.h?p.h+'cm':'']].filter(f=>f[1]):[];
+  const detail=[typeOf(m),m.d,m.fee,m.u?m.u+'까지':'',m.note].filter(Boolean).join(' · ');
   const su=src&&safeUrl(src.url),pu=p&&safeUrl(p.src),pg=ph&&safeUrl(ph.pg);
   return `<div class="prof"><div class="ptop"><div class="ph">${ph?`<img src="${esc(ph.u)}" alt="${esc(m.p)}">`:`<b>${esc(m.p.slice(0,1))}</b><span>사진 없음</span>`}</div><div style="min-width:0"><h2>${esc(m.p)}</h2><p>${esc(role)}</p></div></div>
 <div class="box"><p class="l">이번 이동</p><p class="route">${emb(m.fi,'sm')}${esc(m.f||'—')} → ${emb(m.ti,'sm')}${esc(m.to||'—')}</p><p class="det">${esc(detail)}</p><p><span class="pill ${esc(m.st)}">${esc(SL[m.st]||m.st)}</span></p><p class="note">${src?esc(src.pub+' · '+src.title):'기사로 확인 전이에요. 나무위키 목록에만 있어요.'}</p>${su?`<a href="${esc(su)}" target="_blank" rel="noopener" style="font-size:12px">기사 열기</a>`:''}</div>

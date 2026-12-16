@@ -7,7 +7,7 @@ export const Q = {
     order by c.sort_order nulls last, c.id`,
   moves: `select t.id::text as id, p.name_ko as p, t.role::text as role, t.type::text as type, t.status::text as status,
       t.from_club_id as fi, coalesce(fc.short_ko, t.from_raw) as f, t.to_club_id as ti, coalesce(tc.short_ko, t.to_raw) as "to",
-      to_char(t.announced_on,'YYYY-MM-DD') as d, t.contract_until as u, t.note,
+      to_char(t.announced_on,'YYYY-MM-DD') as d, t.contract_until as u, t.note, p.position_detail as det,
       (select s.id::text from transfer_sources ts join sources s on s.id=ts.source_id
          where ts.transfer_id=t.id and s.kind <> 'wiki' order by s.published_at desc nulls last, s.id limit 1) as src
     from transfers t join people p on p.id=t.person_id

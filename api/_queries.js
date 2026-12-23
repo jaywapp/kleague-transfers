@@ -2,8 +2,11 @@
 export const Q = {
   meta: `select key, value from site_meta`,
   window: `select season, kind::text as kind, to_char(opens_on,'YYYY-MM-DD') as opens, to_char(closes_on,'YYYY-MM-DD') as closes from transfer_windows order by season desc, id desc limit 1`,
-  clubs: `select c.id, c.short_ko, c.name_ko, c.color, c.manager_ko, cs.league::text as league
+  // 감독: 가장 최근 공식 선임(이적 기록)이 있으면 그 이름, 없으면 구단 표의 manager_ko.
+  // 수집 계정이 구단 표를 못 고쳐도 공식 선임이 들어가면 바로 화면에 보이게 한다 (#10, #12).
+  clubs: `select c.id, c.short_ko, c.name_ko, c.color, coalesce(mp.name_ko, c.manager_ko) as manager_ko, cs.league::text as league
     from clubs c left join club_seasons cs on cs.club_id=c.id and cs.season=2027
+    left join v_current_managers vm on vm.club_id=c.id left join people mp on mp.id=vm.person_id
     order by c.sort_order nulls last, c.id`,
   moves: `select t.id::text as id, p.name_ko as p, t.role::text as role, t.type::text as type, t.status::text as status,
       t.from_club_id as fi, coalesce(fc.short_ko, t.from_raw) as f, t.to_club_id as ti, coalesce(tc.short_ko, t.to_raw) as "to",

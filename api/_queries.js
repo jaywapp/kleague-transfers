@@ -8,7 +8,7 @@ export const Q = {
     from clubs c left join club_seasons cs on cs.club_id=c.id and cs.season=2027
     left join v_current_managers vm on vm.club_id=c.id left join people mp on mp.id=vm.person_id
     order by c.sort_order nulls last, c.id`,
-  moves: `select t.id::text as id, p.name_ko as p, t.role::text as role, t.type::text as type, t.status::text as status,
+  moves: `select t.id::text as id, t.person_id::text as pid, p.name_ko as p, t.role::text as role, t.type::text as type, t.status::text as status,
       t.from_club_id as fi, coalesce(fc.short_ko, t.from_raw) as f, t.to_club_id as ti, coalesce(tc.short_ko, t.to_raw) as "to",
       to_char(t.announced_on,'YYYY-MM-DD') as d, t.contract_until as u, t.note, p.position_detail as det,
       (select s.id::text from transfer_sources ts join sources s on s.id=ts.source_id
@@ -25,7 +25,7 @@ export const Q = {
   photos: `select person_id::text as pid, url, license, author, file_page from v_photos_public order by person_id, id`,
   videos: `select person_id::text as pid, channel, title, url, to_char(published_at,'YYYY-MM-DD') as d from videos order by person_id, published_at desc nulls last, id`,
   reporters: `select id, name, full_name, channel_url, status, source_labels, to_char(checked_on,'YYYY-MM-DD') as checked from reporters order by id`,
-  reports: `select r.id::text as id, coalesce(p.name_ko, r.person_name, '') as p, to_char(r.reported_on,'YYYY-MM-DD') as d, r.platform, r.trace,
+  reports: `select r.id::text as id, r.person_id::text as pid, coalesce(p.name_ko, r.person_name, '') as p, to_char(r.reported_on,'YYYY-MM-DD') as d, r.platform, r.trace,
       r.claim, r.original_url, r.repost_url, r.paywalled, r.reporter
     from reporter_reports r left join people p on p.id=r.person_id order by r.reported_on desc nulls last, r.id`,
 };

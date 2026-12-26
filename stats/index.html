@@ -50,6 +50,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Ap
 .out{background:transparent;color:var(--sub);border:1px solid var(--fline);font-weight:500;font-size:13px;padding:6px 12px;min-height:32px}
 .err{color:var(--out);font-size:13px;margin-top:10px}
 [hidden]{display:none!important}
+@media (pointer:coarse){.seg button,.gate button,.out{min-height:44px}}
 @media (max-width:720px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}.hd h1{font-size:21px}}
 </style>
 </head>
@@ -97,13 +98,15 @@ function render(o){
 <div class="box"><h2>기기 · ${lbl}</h2><div class="split"><i style="width:${pc(dv.mobile)}%;background:var(--acc)"></i><i style="width:${pc(dv.desktop)}%;background:var(--mute)"></i><i style="width:${pc(dv.app)}%;background:var(--tip)"></i></div><div class="lg"><span><b style="background:var(--acc)"></b>휴대폰 ${pc(dv.mobile)}%</span><span><b style="background:var(--mute)"></b>데스크톱 ${pc(dv.desktop)}%</span><span><b style="background:var(--tip)"></b>설치한 앱 ${pc(dv.app)}%</span></div><h2 style="margin-top:14px">개발팁 · ${lbl}</h2><div class="lg"><span>상자 열기 ${fmt(o.tip.open)}회</span><span>계좌 복사 ${fmt(o.tip.copy)}회</span></div></div></div>
 <p class="note">방문자는 기기마다 따로 세요. 이름, IP 주소, 쿠키는 저장하지 않고, 검색 로봇은 빼고 세요. 날짜는 한국 시간 기준이에요. ${new Date(o.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}에 불러왔어요.${o.weak_key?' 열쇠 문구가 16자보다 짧아요. Vercel 환경 변수 STATS_KEY를 더 길게 바꾸는 편이 안전해요.':''}</p>`;
 }
+// 잠금 화면이 떠 있으면 본문이 숨어 있으므로 잠금 화면 안에 오류를 쓴다.
+function fail(msg){if($('gate').hidden)$('body').innerHTML=`<p class="note" role="alert">${msg}</p>`;else show(true,msg);return false}
 async function load(){
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.r===R)));
-  let r;try{r=await fetch('/api/stats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:KEY,range:R})})}catch(e){$('body').innerHTML='<p class="note">연결이 끊겼어요. 잠시 뒤 다시 열어 주세요.</p>';return false}
+  let r;try{r=await fetch('/api/stats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:KEY,range:R})})}catch(e){return fail('연결이 끊겼어요. 잠시 뒤 다시 열어 주세요.')}
   if(r.status===401){KEY='';try{localStorage.removeItem('kl-stats-key')}catch(e){}show(true,'열쇠 문구가 맞지 않아요.');return false}
   if(r.status===429){show(true,'열쇠를 여러 번 틀려서 잠시 막았어요. 10분 뒤에 다시 해 주세요.');return false}
   if(r.status===503){show(true);$('gmsg').textContent='아직 열쇠 문구가 설정되지 않았어요. Vercel 환경 변수 STATS_KEY에 16자 이상으로 넣고 다시 배포하면 열려요.';return false}
-  if(!r.ok){$('body').innerHTML='<p class="note">통계를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>';return false}
+  if(!r.ok)return fail('통계를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.');
   show(false);render(LAST=await r.json());return true;
 }
 $('gate').onsubmit=async e=>{e.preventDefault();KEY=$('key').value.trim();if(!KEY)return;if(await load()){$('key').value='';try{if($('rem').checked)localStorage.setItem('kl-stats-key',KEY)}catch(e){}}};

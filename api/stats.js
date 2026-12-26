@@ -3,7 +3,7 @@
 // 읽기는 TRACK_DATABASE_URL(visits 표 INSERT·SELECT만 되는 계정)로 한다. 이름·IP는 애초에 저장하지 않는다.
 import { neon } from '@neondatabase/serverless';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { sameOrigin, limiter } from './_guard.js';
+import { sameOrigin, limiter, readBody } from './_guard.js';
 
 const h = s => createHash('sha256').update(String(s)).digest();
 const wrong = limiter(5, 10 * 60_000); // 10분에 5번 틀리면 막는다
@@ -21,9 +21,8 @@ export default async function handler(req, res) {
   if (want.length < 8 || !url) return res.status(503).json({ error: 'not_configured' });
   if (!sameOrigin(req)) return res.status(403).json({ error: 'bad_origin' });
   if (wrong.blocked(req)) return res.status(429).json({ error: 'too_many' });
-  let b = req.body;
-  if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
-  if (!b || typeof b !== 'object') b = {};
+  const b = readBody(req);
+  if (!b) return res.status(400).json({ error: 'bad_body' });
   if (!timingSafeEqual(h(want), h(b.key || ''))) { wrong.add(req); await sleep(800); return res.status(401).json({ error: 'bad_key' }); }
   const r = [1, 7, 30].includes(Number(b.range)) ? Number(b.range) : 7;
   const FROM = `${TODAY} - ${r - 1}`;
@@ -65,7 +64,8 @@ export default async function handler(req, res) {
       SELECT count(*) AS total,
              count(*) FILTER (WHERE (SELECT count(DISTINCT (v.at AT TIME ZONE 'Asia/Seoul')::date) FROM visits v WHERE v.vid = r.vid) >= 2) AS back
       FROM r`);
-    const n = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v == null ? v : (isNaN(v) ? v : Number(v))]));
+    // count()는 문자열로 온다. 이름(k)과 날짜(d)는 숫자처럼 보여도 그대로 둔다.
+    const n = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v == null || k === 'k' || k === 'd' ? v : Number(v)]));
     return res.status(200).json({
       range: r,
       weak_key: want.length < 16,

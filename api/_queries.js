@@ -6,8 +6,10 @@ export const Q = {
   window: `select season, kind::text as kind, to_char(opens_on,'YYYY-MM-DD') as opens, to_char(closes_on,'YYYY-MM-DD') as closes from transfer_windows order by season desc, id desc limit 1`,
   // 감독: 가장 최근 공식 선임(이적 기록)이 있으면 그 이름, 없으면 구단 표의 manager_ko.
   // 수집 계정이 구단 표를 못 고쳐도 공식 선임이 들어가면 바로 화면에 보이게 한다 (#10, #12).
+  // 리그: 현재 이적시장 시즌까지의 구단별 최신 시즌 값. 새 시즌 행이 아직 없으면 지난 시즌 값을 쓴다.
   clubs: `select c.id, c.short_ko, c.name_ko, c.color, coalesce(mp.name_ko, c.manager_ko) as manager_ko, cs.league::text as league
-    from clubs c left join club_seasons cs on cs.club_id=c.id and cs.season=2027
+    from clubs c left join lateral (select league from club_seasons where club_id=c.id
+      and season <= (select max(season) from transfer_windows) order by season desc limit 1) cs on true
     left join v_current_managers vm on vm.club_id=c.id left join people mp on mp.id=vm.person_id
     order by c.sort_order nulls last, c.id`,
   moves: `select t.id::text as id, t.person_id::text as pid, p.name_ko as p, t.role::text as role, t.type::text as type, t.status::text as status,

@@ -210,7 +210,7 @@ body:has(dialog[open]){overflow:hidden}
 <body>
 <div class="wrap">
 <header>
-<div><p class="k">K리그1·2 · 2027 겨울 이적시장</p><h1>구단별 이적현황</h1><p class="d" id="asof"></p></div>
+<div><p class="k" id="season">K리그1·2 이적시장</p><h1>구단별 이적현황</h1><p class="d" id="asof"></p></div>
 <div class="hright"><div class="hbtns"><button class="theme" id="don" type="button" hidden></button><button class="theme" id="inst" type="button" hidden></button><button class="theme" id="theme" type="button"></button></div><div class="legend" aria-label="확인 정도 표시">
 <span class="pill official">공식</span><span class="pill reported">보도</span><span class="pill unverified">미확인</span><span class="pill rumor">소문</span>
 </div></div>
@@ -318,7 +318,7 @@ function render(){
     const c=club(S.club);
     const ins=sortM(D.moves.filter(m=>m.ti===c.id&&pass(m))),outs=sortM(D.moves.filter(m=>m.fi===c.id&&pass(m)));
     LIST=ins.concat(outs);say(`${c.n} 들어온 사람 ${ins.length}명, 나간 사람 ${outs.length}명`);
-    main.innerHTML=`<section class="card clubhead" style="--cc:${esc(c.c)}"><div class="id">${emb(c.id,'lg')}<div><h2>${esc(c.n)}</h2><p>2027 K리그${esc(c.lg||'1')}</p></div></div><div class="stats" style="align-items:center"><button class="star" data-fav="${esc(c.id)}" aria-pressed="${FAV.includes(c.id)}"><span aria-hidden="true">${FAV.includes(c.id)?'★':'☆'}</span><span class="slbl">${FAV.includes(c.id)?'즐겨찾기 해제':'즐겨찾기'}</span></button><div><p class="l">감독</p><p class="m">${esc(c.m||'공석')}</p></div><div><p class="l">영입</p><p class="v" style="color:var(--in)">${ins.length}</p></div><div><p class="l">방출</p><p class="v" style="color:var(--out)">${outs.length}</p></div></div></section>
+    main.innerHTML=`<section class="card clubhead" style="--cc:${esc(c.c)}"><div class="id">${emb(c.id,'lg')}<div><h2>${esc(c.n)}</h2><p>${esc(D.meta.season||'')} K리그${esc(c.lg||'1')}</p></div></div><div class="stats" style="align-items:center"><button class="star" data-fav="${esc(c.id)}" aria-pressed="${FAV.includes(c.id)}"><span aria-hidden="true">${FAV.includes(c.id)?'★':'☆'}</span><span class="slbl">${FAV.includes(c.id)?'즐겨찾기 해제':'즐겨찾기'}</span></button><div><p class="l">감독</p><p class="m">${esc(c.m||'공석')}</p></div><div><p class="l">영입</p><p class="v" style="color:var(--in)">${ins.length}</p></div><div><p class="l">방출</p><p class="v" style="color:var(--out)">${outs.length}</p></div></div></section>
 <div class="sidetabs" role="group" aria-label="들어온 사람, 나간 사람 보기"><button class="stab" data-side="in" aria-pressed="${S.side==='in'}">들어온 사람 <b>${ins.length}</b></button><button class="stab" data-side="out" aria-pressed="${S.side==='out'}">나간 사람 <b>${outs.length}</b></button></div><div class="cols" data-side="${S.side}"><section class="card colin" style="overflow:hidden"><h3>들어온 사람 <small>${ins.length}명</small></h3>${ins.length?ins.map((m,i)=>row(m,i,'in')).join(''):'<p class="empty">아직 들어온 사람이 없어요.</p>'}</section><section class="card colout" style="overflow:hidden"><h3>나간 사람 <small>${outs.length}명</small></h3>${outs.length?outs.map((m,i)=>row(m,i+ins.length,'out')).join(''):'<p class="empty">아직 나간 사람이 없어요.</p>'}</section></div>`;
   }
   if(S.sel&&!LIST.includes(S.sel))S.sel=null;
@@ -334,11 +334,13 @@ function pick(m){
   else{$('dbody').innerHTML=profile(m);$('dlg').showModal()}
 }
 function foot(){
+  const W={winter:'겨울',summer:'여름'}[D.meta.window];
+  $('season').textContent=`K리그1·2 · ${[D.meta.season,W,'이적시장'].filter(Boolean).join(' ')}`;
   const ph=Object.entries(D.people).filter(([,p])=>p.ph);
   const cnt=k=>D.moves.filter(m=>m.st===k).length;
   const [,bm,bd]=(D.meta.built_at||'').split('-');
   $('asof').textContent=[bd&&`${+bm}월 ${+bd}일 기준`,D.meta.registration&&`등록 기간 ${D.meta.registration.replace(/(\d{4})-0?(\d+)-0?(\d+)~\d{4}-0?(\d+)-0?(\d+)/,'$1년 $2월 $3일~$4월 $5일')}`].filter(Boolean).join(' · ');
-  $('foot').innerHTML=`<h2>데이터 정보</h2>${D.meta.backup?`<p class="status">DB에 연결하지 못해 ${esc(D.meta.built_at||'')} 저장본을 보여 주고 있어요.</p>`:D.meta.stale?`<p class="status">새 데이터를 받지 못해 마지막으로 받은 데이터를 보여 주고 있어요.</p>`:''}<p>전체 ${D.moves.length}건 중 ${cnt('registered')?`등록 ${cnt('registered')}건, `:''}공식 ${cnt('official')}건, 보도 ${cnt('reported')}건, 미확인 ${cnt('unverified')}건, 소문 ${cnt('rumor')}건이에요. 이적 목록은 ${esc(D.meta.wiki_snapshot)} 기준 나무위키 목록과 기사로 모았어요.</p><p>구단 엠블럼: ${esc(D.meta.emblem_src||'K리그 공식 홈페이지')}. 각 구단의 상표예요.</p>
+  $('foot').innerHTML=`<h2>데이터 정보</h2>${D.meta.backup?`<p class="status">DB에 연결하지 못해 ${esc(D.meta.built_at||'')} 저장본을 보여 주고 있어요.</p>`:D.meta.stale?`<p class="status">새 데이터를 받지 못해 마지막으로 받은 데이터를 보여 주고 있어요.</p>`:''}<p>전체 ${D.moves.length}건 중 ${cnt('registered')?`등록 ${cnt('registered')}건, `:''}공식 ${cnt('official')}건, 보도 ${cnt('reported')}건, 미확인 ${cnt('unverified')}건, 소문 ${cnt('rumor')}건이에요. 이적 목록은 ${esc(D.meta.wiki_snapshot)} 기준 나무위키 목록과 기사로 모았어요.</p><p>구단 엠블럼: ${esc(D.meta.emblem_src||'K리그 공식 홈페이지')}. 각 구단의 상표예요.</p><p>방문자 수를 세려고 이 기기에 무작위 식별자를 저장해요. 이름, IP 주소, 쿠키는 저장하지 않아요.</p>
 <details><summary>선수 사진 출처 ${ph.length}장</summary><ul>${ph.map(([n,p])=>{const u=safeUrl(p.ph.pg);return `<li>${esc(p.n||n)}: ${esc(p.ph.a)}, ${esc(p.ph.l)}${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">원본</a>`:''}</li>`}).join('')}</ul><p>사진은 위키미디어 공용의 자유 라이선스 사진이에요. CC BY-SA 사진은 같은 조건으로만 다시 쓸 수 있어요.</p></details>`;
 }
 // 주소의 # 뒤를 읽는다. 해석할 수 없는 값(예: #%)은 없는 것으로 본다.

@@ -1,7 +1,7 @@
 // POST /api/hit: 방문 기록 한 줄을 남긴다. IP·이름·쿠키는 저장하지 않는다.
 // 접속 정보는 Vercel 환경 변수 TRACK_DATABASE_URL(visits 표에 INSERT만 되는 계정)에만 둔다.
 import { neon } from '@neondatabase/serverless';
-import { sameOrigin, limiter } from './_guard.js';
+import { sameOrigin, limiter, readBody } from './_guard.js';
 
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|monitor/i;
 // 화면이 보내는 값만 받는다: home, 구단·기자 id, p:이름, donate:open|copy
@@ -17,9 +17,8 @@ export default async function handler(req, res) {
   if (!sameOrigin(req)) return res.status(403).end();
   if (perIp.blocked(req)) return res.status(429).end();
   perIp.add(req);
-  let b = req.body;
-  if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
-  if (!b || typeof b !== 'object') b = {};
+  const b = readBody(req);
+  if (!b) return res.status(400).end();
   const kind = b.k === 'view' ? 'view' : 'page';
   const vid = typeof b.v === 'string' && /^[a-z0-9-]{8,40}$/i.test(b.v) ? b.v : null;
   const host = clip(String(req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase(), 100);

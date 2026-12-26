@@ -9,6 +9,14 @@ export function sameOrigin(req) {
   try { return new URL(req.headers.origin).host.toLowerCase() === host; } catch { return false; }
 }
 
+// 요청 본문을 객체로 읽는다. Vercel은 잘못된 JSON이면 req.body를 읽는 순간 예외를 던진다. 해석할 수 없으면 null.
+export function readBody(req) {
+  try {
+    const b = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    return b && typeof b === 'object' ? b : null;
+  } catch { return null; }
+}
+
 // 주소별 횟수 제한. 함수 인스턴스마다 따로 세므로 1차 방어이고, 전체 제한은 Vercel WAF에서 건다.
 // IP는 해시로 바꿔 메모리에만 잠깐 두고 어디에도 저장하지 않는다.
 export function limiter(max, windowMs, maxKeys = 5000) {

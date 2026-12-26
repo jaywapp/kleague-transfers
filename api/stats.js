@@ -1,10 +1,12 @@
 // POST /api/stats: 운영자 전용 방문 통계. 본문 {key, range: 1|7|30}.
-// 열쇠 문구는 Jay가 Vercel 환경 변수 STATS_KEY에 직접 넣는다(8자 이상). 비어 있으면 통계는 꺼져 있다.
+// 열쇠 문구는 Jay가 Vercel 환경 변수 STATS_KEY에 직접 넣는다(8자 이상이어야 열리고, 16자 이상을 권한다). 비어 있으면 통계는 꺼져 있다.
 // 읽기는 TRACK_DATABASE_URL(visits 표 INSERT·SELECT만 되는 계정)로 한다. 이름·IP는 애초에 저장하지 않는다.
 import { neon } from '@neondatabase/serverless';
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { sameOrigin, limiter } from './_guard.js';
 
 const h = s => createHash('sha256').update(String(s)).digest();
+const wrong = limiter(5, 10 * 60_000); // 10분에 5번 틀리면 막는다
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const DAY = "(at AT TIME ZONE 'Asia/Seoul')::date";
 const TODAY = "(now() AT TIME ZONE 'Asia/Seoul')::date";
@@ -17,10 +19,12 @@ export default async function handler(req, res) {
   const want = process.env.STATS_KEY || '';
   const url = process.env.TRACK_DATABASE_URL;
   if (want.length < 8 || !url) return res.status(503).json({ error: 'not_configured' });
+  if (!sameOrigin(req)) return res.status(403).json({ error: 'bad_origin' });
+  if (wrong.blocked(req)) return res.status(429).json({ error: 'too_many' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = {}; } }
   if (!b || typeof b !== 'object') b = {};
-  if (!timingSafeEqual(h(want), h(b.key || ''))) { await sleep(800); return res.status(401).json({ error: 'bad_key' }); }
+  if (!timingSafeEqual(h(want), h(b.key || ''))) { wrong.add(req); await sleep(800); return res.status(401).json({ error: 'bad_key' }); }
   const r = [1, 7, 30].includes(Number(b.range)) ? Number(b.range) : 7;
   const FROM = `${TODAY} - ${r - 1}`;
   try {
@@ -64,6 +68,7 @@ export default async function handler(req, res) {
     const n = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v == null ? v : (isNaN(v) ? v : Number(v))]));
     return res.status(200).json({
       range: r,
+      weak_key: want.length < 16,
       at: new Date().toISOString(),
       kpi: { ...n(kpi[0]), ...n(back[0]) },
       days: days.map(n),

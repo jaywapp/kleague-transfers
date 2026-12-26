@@ -13,8 +13,11 @@
 <meta name="apple-mobile-web-app-title" content="K리그 이적">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{const t=localStorage.getItem('kl-theme');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){document.documentElement.dataset.theme='light'}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 글꼴은 화면을 막지 않게 나중에 붙인다. crossorigin이 있어야 sw.js가 저장할 수 있다. -->
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{color-scheme:light;--bg:#F5F6F8;--card:#fff;--line:#E2E5EA;--line2:#F0F1F4;--ink:#15181E;--sub:#4B5563;--mute:#6B7280;--in:#166534;--out:#9A3412;--sel:#E8ECF3;--hov:#F1F3F6;--hov2:#F7F8FA;--link:#1D4ED8;--linkh:#1E3A8A;--field:#fff;--fline:#C9CED6;--soft:#F3F4F6;--av:#E5E7EB;--avink:#374151;--body2:#374151;--warn:#FFF8E1;--shadow:rgba(0,0,0,.3)}
 html[data-theme=dark]{color-scheme:dark;--bg:#0F1216;--card:#181C22;--line:#2A2F37;--line2:#222730;--ink:#E8EAED;--sub:#A3AAB5;--mute:#8B93A0;--in:#4ADE80;--out:#FB923C;--sel:#263040;--hov:#20252D;--hov2:#1D2128;--link:#7FB0FF;--linkh:#A9C8FF;--field:#14181D;--fline:#3A404A;--soft:#20252D;--av:#2A2F37;--avink:#C9CED6;--body2:#C9CED6;--warn:#2A2412;--shadow:rgba(0,0,0,.6)}
@@ -302,9 +305,10 @@ function refocus(sel){if(!sel||document.activeElement!==document.body)return;con
 // 화면 낭독기에 결과를 알린다. 입력 중에 매번 읽지 않게 잠깐 기다린다.
 let sayT=0;
 function say(t){clearTimeout(sayT);sayT=setTimeout(()=>{$('live').textContent=t},400)}
-function render(){
+// 검색어만 바뀌면 필터와 구단 목록은 그대로라 다시 만들지 않는다(all=false).
+function render(all=true){
   const fk=focusKey();
-  chips();nav();
+  if(all){chips();nav()}
   const main=$('main');
   if(S.q){
     LIST=sortM(D.moves.filter(m=>m.p.includes(S.q)&&pass(m)));say(`${S.q} 찾은 결과 ${LIST.length}건`);
@@ -387,7 +391,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 theme();
 $('x').onclick=()=>$('dlg').close();
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
-$('q').addEventListener('input',e=>{S.q=e.target.value.trim();render()});
+$('q').addEventListener('input',e=>{const had=!!S.q;S.q=e.target.value.trim();render(had!==!!S.q)});
 window.addEventListener('hashchange',()=>{if(D){fromHash();render()}hit('view',readHash())});
 // 제한 시간은 sw.js의 WAIT(7초)보다 길어야 서비스 워커가 저장본을 돌려줄 수 있다.
 const getJ=u=>fetch(u,{cache:'no-store',signal:AbortSignal.timeout(10000)}).then(async r=>{if(!r.ok)throw new Error(r.status);const d=await r.json();if(r.headers.get('x-kl-fallback')==='stale')d.meta.stale=true;return d});

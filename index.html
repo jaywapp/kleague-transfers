@@ -321,8 +321,9 @@ function pick(m){
 function foot(){
   const ph=Object.entries(D.people).filter(([,p])=>p.ph);
   const cnt=k=>D.moves.filter(m=>m.st===k).length;
-  $('asof').textContent=`${(D.meta.built_at||'').slice(5,10).replace('-','월 ')}일 기준 · 등록 기간 ${(D.meta.registration||'').replace(/(\d{4})-0?(\d+)-0?(\d+)~\d{4}-0?(\d+)-0?(\d+)/,'$1년 $2월 $3일~$4월 $5일')}`;
-  $('foot').innerHTML=`<h2>데이터 정보</h2>${D.meta.backup?`<p class="status">DB에 연결하지 못해 ${esc(D.meta.built_at||'')} 저장본을 보여 주고 있어요.</p>`:''}<p>전체 ${D.moves.length}건 중 ${cnt('registered')?`등록 ${cnt('registered')}건, `:''}공식 ${cnt('official')}건, 보도 ${cnt('reported')}건, 미확인 ${cnt('unverified')}건, 소문 ${cnt('rumor')}건이에요. 이적 목록은 ${esc(D.meta.wiki_snapshot)} 기준 나무위키 목록과 기사로 모았어요.</p><p>구단 엠블럼: ${esc(D.meta.emblem_src||'K리그 공식 홈페이지')}. 각 구단의 상표예요.</p>
+  const [,bm,bd]=(D.meta.built_at||'').split('-');
+  $('asof').textContent=[bd&&`${+bm}월 ${+bd}일 기준`,D.meta.registration&&`등록 기간 ${D.meta.registration.replace(/(\d{4})-0?(\d+)-0?(\d+)~\d{4}-0?(\d+)-0?(\d+)/,'$1년 $2월 $3일~$4월 $5일')}`].filter(Boolean).join(' · ');
+  $('foot').innerHTML=`<h2>데이터 정보</h2>${D.meta.backup?`<p class="status">DB에 연결하지 못해 ${esc(D.meta.built_at||'')} 저장본을 보여 주고 있어요.</p>`:D.meta.stale?`<p class="status">새 데이터를 받지 못해 마지막으로 받은 데이터를 보여 주고 있어요.</p>`:''}<p>전체 ${D.moves.length}건 중 ${cnt('registered')?`등록 ${cnt('registered')}건, `:''}공식 ${cnt('official')}건, 보도 ${cnt('reported')}건, 미확인 ${cnt('unverified')}건, 소문 ${cnt('rumor')}건이에요. 이적 목록은 ${esc(D.meta.wiki_snapshot)} 기준 나무위키 목록과 기사로 모았어요.</p><p>구단 엠블럼: ${esc(D.meta.emblem_src||'K리그 공식 홈페이지')}. 각 구단의 상표예요.</p>
 <details><summary>선수 사진 출처 ${ph.length}장</summary><ul>${ph.map(([n,p])=>{const u=safeUrl(p.ph.pg);return `<li>${esc(p.n||n)}: ${esc(p.ph.a)}, ${esc(p.ph.l)}${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">원본</a>`:''}</li>`}).join('')}</ul><p>사진은 위키미디어 공용의 자유 라이선스 사진이에요. CC BY-SA 사진은 같은 조건으로만 다시 쓸 수 있어요.</p></details>`;
 }
 // 주소의 # 뒤를 읽는다. 해석할 수 없는 값(예: #%)은 없는 것으로 본다.
@@ -371,7 +372,8 @@ $('x').onclick=()=>$('dlg').close();
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 $('q').addEventListener('input',e=>{S.q=e.target.value.trim();render()});
 window.addEventListener('hashchange',()=>{if(D){fromHash();render()}hit('view',readHash())});
-const getJ=u=>fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+// 제한 시간은 sw.js의 WAIT(7초)보다 길어야 서비스 워커가 저장본을 돌려줄 수 있다.
+const getJ=u=>fetch(u,{cache:'no-store',signal:AbortSignal.timeout(10000)}).then(async r=>{if(!r.ok)throw new Error(r.status);const d=await r.json();if(r.headers.get('x-kl-fallback')==='stale')d.meta.stale=true;return d});
 getJ(SOURCE).catch(()=>getJ(BACKUP).then(d=>(d.meta.backup=true,d))).then(d=>{D=d;fromHash();render();foot()}).catch(()=>{$('main').innerHTML='<p class="status">데이터를 불러오지 못했어요. 새로고침해 주세요.</p>'});
 }
 </script>

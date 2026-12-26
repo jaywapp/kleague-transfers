@@ -1,5 +1,7 @@
 // 화면에 필요한 데이터를 Neon에서 읽는 쿼리. 날짜는 문자열로, id는 텍스트로 꺼낸다.
 export const Q = {
+  // 화면의 기준일: 이동이나 출처가 마지막으로 바뀐 날(한국 시간). 수집이 멈추면 이 날짜도 멈춘다.
+  updated: `select to_char(greatest((select max(updated_at) from transfers), (select max(retrieved_at) from sources)) at time zone 'Asia/Seoul','YYYY-MM-DD') as d`,
   meta: `select key, value from site_meta`,
   window: `select season, kind::text as kind, to_char(opens_on,'YYYY-MM-DD') as opens, to_char(closes_on,'YYYY-MM-DD') as closes from transfer_windows order by season desc, id desc limit 1`,
   // 감독: 가장 최근 공식 선임(이적 기록)이 있으면 그 이름, 없으면 구단 표의 manager_ko.
@@ -29,3 +31,6 @@ export const Q = {
       r.claim, r.original_url, r.repost_url, r.paywalled, r.reporter
     from reporter_reports r left join people p on p.id=r.person_id order by r.reported_on desc nulls last, r.id`,
 };
+
+// 이것이 없으면 화면이 틀리거나 비는 쿼리. 나머지는 실패해도 빈 값으로 두고 화면을 그린다.
+export const REQUIRED = new Set(['clubs', 'moves', 'sources']);

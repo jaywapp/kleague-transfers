@@ -13,6 +13,13 @@ const TODAY = "(now() AT TIME ZONE 'Asia/Seoul')::date";
 // k일 전 0시(한국 시간)를 timestamptz로. at을 그대로 비교해야 인덱스를 쓴다.
 const since = k => `((${TODAY} - ${k})::timestamp AT TIME ZONE 'Asia/Seoul')`;
 const NOT_TIP = "coalesce(view,'') NOT LIKE 'donate:%'";
+// 한국 시간 하루에 12개 시간대 이상 기록을 남긴 방문자는 사람이 아니라 자동 접속으로 보고 모든 집계에서 뺀다.
+// 기록은 지우지 않으므로 기준을 바꾸면 지난 통계에도 바로 적용된다.
+const AUTO_HOURS = 12;
+const AUTO = `SELECT DISTINCT vid FROM (
+    SELECT vid FROM visits WHERE vid IS NOT NULL
+    GROUP BY vid, ${DAY} HAVING count(DISTINCT date_trunc('hour', at)) >= ${AUTO_HOURS}) a`;
+const HUMAN = "coalesce(vid,'') <> ALL($1::text[])";
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -30,8 +37,9 @@ export default async function handler(req, res) {
   const FROM = since(r - 1);
   try {
     const sql = neon(url);
-    const q = s => sql.query(s);
-    const [kpi, days, top, ppl, refs, dev, tip] = await Promise.all([
+    const auto = (await sql.query(AUTO)).map(x => x.vid);
+    const q = s => sql.query(s, [auto]);
+    const [kpi, days, top, ppl, refs, dev, tip, skip] = await Promise.all([
       q(`SELECT
            count(DISTINCT vid) FILTER (WHERE at >= ${since(0)}) AS v_today,
            count(DISTINCT vid) FILTER (WHERE at >= ${since(1)} AND at < ${since(0)}) AS v_yest,
@@ -39,30 +47,31 @@ export default async function handler(req, res) {
            count(*) FILTER (WHERE at >= ${since(1)} AND at < ${since(0)} AND ${NOT_TIP}) AS pv_yest,
            count(DISTINCT vid) FILTER (WHERE at >= ${since(6)}) AS v_7,
            count(DISTINCT vid) FILTER (WHERE at < ${since(6)}) AS v_prev7
-         FROM visits WHERE at >= ${since(13)}`),
+         FROM visits WHERE at >= ${since(13)} AND ${HUMAN}`),
       q(`SELECT to_char(d, 'YYYY-MM-DD') AS d, coalesce(v.n, 0) AS n
          FROM generate_series(${TODAY} - 13, ${TODAY}, interval '1 day') AS d
-         LEFT JOIN (SELECT ${DAY} AS day, count(DISTINCT vid) AS n FROM visits WHERE at >= ${since(13)} GROUP BY 1) v ON v.day = d::date
+         LEFT JOIN (SELECT ${DAY} AS day, count(DISTINCT vid) AS n FROM visits WHERE at >= ${since(13)} AND ${HUMAN} GROUP BY 1) v ON v.day = d::date
          ORDER BY d`),
       q(`SELECT view AS k, count(*) AS n FROM visits
-         WHERE at >= ${FROM} AND view IS NOT NULL AND view <> '' AND view <> 'home'
+         WHERE at >= ${FROM} AND ${HUMAN} AND view IS NOT NULL AND view <> '' AND view <> 'home'
            AND view NOT LIKE 'p:%' AND view NOT LIKE 'donate:%'
          GROUP BY view ORDER BY n DESC LIMIT 5`),
       q(`SELECT substr(view, 3) AS k, count(*) AS n FROM visits
-         WHERE at >= ${FROM} AND view LIKE 'p:%'
+         WHERE at >= ${FROM} AND ${HUMAN} AND view LIKE 'p:%'
          GROUP BY view ORDER BY n DESC LIMIT 5`),
       q(`SELECT coalesce(ref_host, '') AS k, count(DISTINCT vid) AS n FROM visits
-         WHERE at >= ${FROM} AND kind = 'page'
+         WHERE at >= ${FROM} AND ${HUMAN} AND kind = 'page'
          GROUP BY 1 ORDER BY n DESC LIMIT 5`),
       q(`SELECT count(DISTINCT vid) FILTER (WHERE device = 'mobile' AND NOT app) AS mobile,
                 count(DISTINCT vid) FILTER (WHERE device = 'desktop' AND NOT app) AS desktop,
                 count(DISTINCT vid) FILTER (WHERE app) AS app
-         FROM visits WHERE at >= ${FROM}`),
+         FROM visits WHERE at >= ${FROM} AND ${HUMAN}`),
       q(`SELECT count(*) FILTER (WHERE view = 'donate:open') AS open,
                 count(*) FILTER (WHERE view = 'donate:copy') AS copy
-         FROM visits WHERE at >= ${FROM}`),
+         FROM visits WHERE at >= ${FROM} AND ${HUMAN}`),
+      q(`SELECT count(*) AS n FROM visits WHERE at >= ${FROM} AND vid = ANY($1::text[])`),
     ]);
-    const back = await q(`WITH r AS (SELECT DISTINCT vid FROM visits WHERE vid IS NOT NULL AND at >= ${since(6)}),
+    const back = await q(`WITH r AS (SELECT DISTINCT vid FROM visits WHERE vid IS NOT NULL AND at >= ${since(6)} AND ${HUMAN}),
              c AS (SELECT count(DISTINCT ${DAY}) AS days FROM visits JOIN r USING (vid) GROUP BY vid)
       SELECT count(*) AS total, count(*) FILTER (WHERE days >= 2) AS back FROM c`);
     // count()는 문자열로 온다. 이름(k)과 날짜(d)는 숫자처럼 보여도 그대로 둔다.
@@ -78,6 +87,7 @@ export default async function handler(req, res) {
       refs: refs.map(n),
       device: n(dev[0]),
       tip: n(tip[0]),
+      auto_hits: Number(skip[0].n),
     });
   } catch (e) {
     console.error('api/stats failed', e && e.message);

@@ -13,8 +13,11 @@
 <meta name="apple-mobile-web-app-title" content="K리그 이적">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{const t=localStorage.getItem('kl-theme');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){document.documentElement.dataset.theme='light'}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 글꼴은 화면을 막지 않게 나중에 붙인다. crossorigin이 있어야 sw.js가 저장할 수 있다. -->
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{color-scheme:light;--bg:#F5F6F8;--card:#fff;--line:#E2E5EA;--line2:#F0F1F4;--ink:#15181E;--sub:#4B5563;--mute:#6B7280;--in:#166534;--out:#9A3412;--sel:#E8ECF3;--hov:#F1F3F6;--hov2:#F7F8FA;--link:#1D4ED8;--linkh:#1E3A8A;--field:#fff;--fline:#C9CED6;--soft:#F3F4F6;--av:#E5E7EB;--avink:#374151;--body2:#374151;--warn:#FFF8E1;--shadow:rgba(0,0,0,.3)}
 html[data-theme=dark]{color-scheme:dark;--bg:#0F1216;--card:#181C22;--line:#2A2F37;--line2:#222730;--ink:#E8EAED;--sub:#A3AAB5;--mute:#8B93A0;--in:#4ADE80;--out:#FB923C;--sel:#263040;--hov:#20252D;--hov2:#1D2128;--link:#7FB0FF;--linkh:#A9C8FF;--field:#14181D;--fline:#3A404A;--soft:#20252D;--av:#2A2F37;--avink:#C9CED6;--body2:#C9CED6;--warn:#2A2412;--shadow:rgba(0,0,0,.6)}
@@ -144,6 +147,7 @@ html[data-theme=dark] .star[aria-pressed="true"]{background:#3A2E0B;border-color
 .hint{margin:4px 12px 8px;font-size:11px;color:var(--mute)}
 .status{padding:24px;font-size:14px;color:var(--sub)}
 body:has(dialog[open]){overflow:hidden}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (max-width:1099px){aside{display:none}}
 @media (max-width:760px){
   .wrap{padding:16px 12px;gap:14px}
@@ -200,13 +204,17 @@ body:has(dialog[open]){overflow:hidden}
   .x{position:sticky;top:0;z-index:1}
   .car div span:first-child{width:84px}
 }
+@media (pointer:coarse){
+  .chip,.filters .chip,.theme,.star,.dbtn,.stab,.tip button,.search{min-height:44px}
+  .x{width:44px;height:44px}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-<div><p class="k">K리그1·2 · 2027 겨울 이적시장</p><h1>구단별 이적현황</h1><p class="d" id="asof"></p></div>
-<div class="hright"><div class="hbtns"><button class="theme" id="don" type="button" hidden></button><button class="theme" id="inst" type="button" hidden></button><button class="theme" id="theme" type="button" aria-pressed="false"></button></div><div class="legend" aria-label="확인 정도 표시">
+<div><p class="k" id="season">K리그1·2 이적시장</p><h1>구단별 이적현황</h1><p class="d" id="asof"></p></div>
+<div class="hright"><div class="hbtns"><button class="theme" id="don" type="button" hidden></button><button class="theme" id="inst" type="button" hidden></button><button class="theme" id="theme" type="button"></button></div><div class="legend" aria-label="확인 정도 표시">
 <span class="pill official">공식</span><span class="pill reported">보도</span><span class="pill unverified">미확인</span><span class="pill rumor">소문</span>
 </div></div>
 </header>
@@ -222,6 +230,7 @@ body:has(dialog[open]){overflow:hidden}
 <section class="card donbox" id="donbox" hidden aria-labelledby="donh"></section>
 <footer id="foot"></footer>
 </div>
+<p class="sr" id="live" role="status"></p>
 <dialog id="dlg" aria-label="선택한 사람"><div class="in"><button class="x" id="x" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="dbody"></div></div></dialog>
 <script>
 {
@@ -289,40 +298,53 @@ function profile(m){
 <div class="box"><p class="l">이번 이동</p><p class="route">${emb(m.fi,'sm')}${esc(m.f||'—')} → ${emb(m.ti,'sm')}${esc(m.to||'—')}</p><p class="det">${esc(detail)}</p><p><span class="pill ${esc(m.st)}">${esc(SL[m.st]||m.st)}</span></p><p class="note">${src?esc(src.pub+' · '+src.title):'기사로 확인 전이에요. 나무위키 목록에만 있어요.'}</p>${su?`<a href="${esc(su)}" target="_blank" rel="noopener" style="font-size:12px">기사 열기</a>`:''}</div>
 ${p?`${facts.length?`<div class="facts">${facts.map(f=>`<div><p class="l">${esc(f[0])}</p><p class="v">${esc(f[1])}</p></div>`).join('')}</div>`:''}${p.car&&p.car.length?`<div class="car"><h4>연혁</h4>${p.car.map(r=>`<div><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join('')}</div>`:''}${(p.vids||[]).length?`<div class="vids"><h4>관련 영상</h4>${p.vids.map(v=>{const u=safeUrl(v.u);return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(v.ch)} · ${esc(v.t)}${v.d?' ('+esc(v.d)+')':''}</a>`:''}).join('')}</div>`:''}${p.stale?'<p class="note">연혁은 지난 시즌까지라 최신이 아닐 수 있어요.</p>':''}${ph?`<p class="note">사진: ${esc(ph.a)} · ${esc(ph.l)} (위키미디어 공용)${pg?` · <a href="${esc(pg)}" target="_blank" rel="noopener">원본</a>`:''}</p>`:''}${pu?`<a href="${esc(pu)}" target="_blank" rel="noopener" style="font-size:12px">프로필 출처</a>`:''}`:'<p class="muted">프로필·연혁은 아직 모으지 않았어요. 수집 작업이 채워 나가요.</p>'}</div>`;
 }
-function render(){
-  chips();nav();
+// 화면을 다시 그리면 눌렀던 버튼이 새것으로 바뀐다. 같은 버튼을 찾아 키보드 포커스를 돌려준다.
+const KEYS=['st','r','c','side','fav'];
+function focusKey(){const d=document.activeElement&&document.activeElement.dataset,k=d&&KEYS.find(k=>d[k]);return k&&`button[data-${k}="${CSS.escape(d[k])}"]`}
+function refocus(sel){if(!sel||document.activeElement!==document.body)return;const t=document.querySelector(sel);if(t)t.focus({preventScroll:true})}
+// 화면 낭독기에 결과를 알린다. 입력 중에 매번 읽지 않게 잠깐 기다린다.
+let sayT=0;
+function say(t){clearTimeout(sayT);sayT=setTimeout(()=>{$('live').textContent=t},400)}
+// 검색어만 바뀌면 필터와 구단 목록은 그대로라 다시 만들지 않는다(all=false).
+function render(all=true){
+  const fk=focusKey();
+  if(all){chips();nav()}
   const main=$('main');
   if(S.q){
-    LIST=sortM(D.moves.filter(m=>m.p.includes(S.q)&&pass(m)));
+    LIST=sortM(D.moves.filter(m=>m.p.includes(S.q)&&pass(m)));say(`${S.q} 찾은 결과 ${LIST.length}건`);
     main.innerHTML=`<section class="card cols" style="display:block"><h3>'${esc(S.q)}' 찾은 결과 <small>${LIST.length}건</small></h3>${LIST.length?LIST.map((m,i)=>row(m,i,'all')).join(''):'<p class="empty">맞는 이름이 없어요. 위 필터를 전체로 바꿔 보세요.</p>'}</section>`;
   }else if((D.reporters||{})[S.club]){
     const R=D.reporters[S.club],ch=safeUrl(R.ch);LIST=[];
-    const items=(R.reports||[]).slice().sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+    const items=(R.reports||[]).slice().sort((a,b)=>(b.d||'').localeCompare(a.d||''));say(`${R.name} 보도 ${items.length}건`);
     main.innerHTML=`<section class="card clubhead" style="--cc:#D4A017"><div class="id"><span class="rb lg" aria-hidden="true">썰</span><div><h2>${esc(R.name)} · ${esc(R.who)}</h2><p>${(R.srcs||[]).length?'출처: '+esc(R.srcs.join(', ')):''}</p></div></div><div class="stats"><div><p class="l">보도</p><p class="v">${items.length}</p></div>${ch?`<div><p class="l">채널</p><p class="m"><a href="${esc(ch)}" target="_blank" rel="noopener">유튜브 열기</a></p></div>`:''}</div></section>
 <section class="card" style="overflow:hidden">${R.checked?`<p class="asof">수집 기준 ${esc(R.checked.replace(/^\d{4}-0?(\d+)-0?(\d+)$/,'$1월 $2일'))}</p>`:''}${items.length?`<ul class="reps">${items.map(r=>{const u=safeUrl(r.u),ru=safeUrl(r.ru),m=moveOf(r);return `<li><div class="when">${esc(r.d||'날짜 미상')} · ${esc(r.pf||'')} <span class="pill ${r.tr==='original'?'official':'unverified'}">${esc(TR[r.tr]||'')}</span>${r.paid?' · 멤버십':''}</div><div>${m?emb(m.ti||m.fi,'sm'):''} <b>${esc(r.p||'')}</b> ${esc(r.c)}</div><div>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">원문 보기</a>`:''}${ru?`<a href="${esc(ru)}" target="_blank" rel="noopener">전달 글</a>`:''}</div></li>`}).join('')}</ul>`:'<p class="empty">아직 모은 보도가 없어요.</p>'}</section>`;
   }else{
     const c=club(S.club);
     const ins=sortM(D.moves.filter(m=>m.ti===c.id&&pass(m))),outs=sortM(D.moves.filter(m=>m.fi===c.id&&pass(m)));
-    LIST=ins.concat(outs);
-    main.innerHTML=`<section class="card clubhead" style="--cc:${esc(c.c)}"><div class="id">${emb(c.id,'lg')}<div><h2>${esc(c.n)}</h2><p>2027 K리그${esc(c.lg||'1')}</p></div></div><div class="stats" style="align-items:center"><button class="star" data-fav="${esc(c.id)}" aria-pressed="${FAV.includes(c.id)}"><span aria-hidden="true">${FAV.includes(c.id)?'★':'☆'}</span><span class="slbl">${FAV.includes(c.id)?'즐겨찾기 해제':'즐겨찾기'}</span></button><div><p class="l">감독</p><p class="m">${esc(c.m||'공석')}</p></div><div><p class="l">영입</p><p class="v" style="color:var(--in)">${ins.length}</p></div><div><p class="l">방출</p><p class="v" style="color:var(--out)">${outs.length}</p></div></div></section>
+    LIST=ins.concat(outs);say(`${c.n} 들어온 사람 ${ins.length}명, 나간 사람 ${outs.length}명`);
+    main.innerHTML=`<section class="card clubhead" style="--cc:${esc(c.c)}"><div class="id">${emb(c.id,'lg')}<div><h2>${esc(c.n)}</h2><p>${esc(D.meta.season||'')} K리그${esc(c.lg||'1')}</p></div></div><div class="stats" style="align-items:center"><button class="star" data-fav="${esc(c.id)}" aria-pressed="${FAV.includes(c.id)}"><span aria-hidden="true">${FAV.includes(c.id)?'★':'☆'}</span><span class="slbl">${FAV.includes(c.id)?'즐겨찾기 해제':'즐겨찾기'}</span></button><div><p class="l">감독</p><p class="m">${esc(c.m||'공석')}</p></div><div><p class="l">영입</p><p class="v" style="color:var(--in)">${ins.length}</p></div><div><p class="l">방출</p><p class="v" style="color:var(--out)">${outs.length}</p></div></div></section>
 <div class="sidetabs" role="group" aria-label="들어온 사람, 나간 사람 보기"><button class="stab" data-side="in" aria-pressed="${S.side==='in'}">들어온 사람 <b>${ins.length}</b></button><button class="stab" data-side="out" aria-pressed="${S.side==='out'}">나간 사람 <b>${outs.length}</b></button></div><div class="cols" data-side="${S.side}"><section class="card colin" style="overflow:hidden"><h3>들어온 사람 <small>${ins.length}명</small></h3>${ins.length?ins.map((m,i)=>row(m,i,'in')).join(''):'<p class="empty">아직 들어온 사람이 없어요.</p>'}</section><section class="card colout" style="overflow:hidden"><h3>나간 사람 <small>${outs.length}명</small></h3>${outs.length?outs.map((m,i)=>row(m,i+ins.length,'out')).join(''):'<p class="empty">아직 나간 사람이 없어요.</p>'}</section></div>`;
   }
   if(S.sel&&!LIST.includes(S.sel))S.sel=null;
   $('aside').innerHTML=profile(S.sel);
+  refocus(fk);
   centerTile();
 }
 function centerTile(){const nv=$('clubs'),el=nv.querySelector('.crow[aria-current="true"]');if(!el||nv.scrollWidth<=nv.clientWidth)return;const a=nv.getBoundingClientRect(),b=el.getBoundingClientRect();nv.scrollLeft+=b.left-a.left-(a.width-b.width)/2}
 function pick(m){
   S.sel=m;hit('view','p:'+m.p);
   document.querySelectorAll('.mrow').forEach(b=>b.setAttribute('aria-current',String(LIST[+b.dataset.i]===m)));
-  if(wide()){$('aside').innerHTML=profile(m);$('aside').scrollIntoView({block:'nearest'})}
+  if(wide()){$('aside').innerHTML=profile(m);$('aside').scrollIntoView({block:'nearest'});say(`${m.p} 프로필을 열었어요`)}
   else{$('dbody').innerHTML=profile(m);$('dlg').showModal()}
 }
 function foot(){
+  const W={winter:'겨울',summer:'여름'}[D.meta.window];
+  $('season').textContent=`K리그1·2 · ${[D.meta.season,W,'이적시장'].filter(Boolean).join(' ')}`;
   const ph=Object.entries(D.people).filter(([,p])=>p.ph);
   const cnt=k=>D.moves.filter(m=>m.st===k).length;
-  $('asof').textContent=`${(D.meta.built_at||'').slice(5,10).replace('-','월 ')}일 기준 · 등록 기간 ${(D.meta.registration||'').replace(/(\d{4})-0?(\d+)-0?(\d+)~\d{4}-0?(\d+)-0?(\d+)/,'$1년 $2월 $3일~$4월 $5일')}`;
-  $('foot').innerHTML=`<h2>데이터 정보</h2>${D.meta.backup?`<p class="status">DB에 연결하지 못해 ${esc(D.meta.built_at||'')} 저장본을 보여 주고 있어요.</p>`:''}<p>전체 ${D.moves.length}건 중 ${cnt('registered')?`등록 ${cnt('registered')}건, `:''}공식 ${cnt('official')}건, 보도 ${cnt('reported')}건, 미확인 ${cnt('unverified')}건, 소문 ${cnt('rumor')}건이에요. 이적 목록은 ${esc(D.meta.wiki_snapshot)} 기준 나무위키 목록과 기사로 모았어요.</p><p>구단 엠블럼: ${esc(D.meta.emblem_src||'K리그 공식 홈페이지')}. 각 구단의 상표예요.</p>
+  const [,bm,bd]=(D.meta.built_at||'').split('-');
+  $('asof').textContent=[bd&&`${+bm}월 ${+bd}일 기준`,D.meta.registration&&`등록 기간 ${D.meta.registration.replace(/(\d{4})-0?(\d+)-0?(\d+)~\d{4}-0?(\d+)-0?(\d+)/,'$1년 $2월 $3일~$4월 $5일')}`].filter(Boolean).join(' · ');
+  $('foot').innerHTML=`<h2>데이터 정보</h2>${D.meta.backup?`<p class="status">DB에 연결하지 못해 ${esc(D.meta.built_at||'')} 저장본을 보여 주고 있어요.</p>`:D.meta.stale?`<p class="status">새 데이터를 받지 못해 마지막으로 받은 데이터를 보여 주고 있어요.</p>`:''}<p>전체 ${D.moves.length}건 중 ${cnt('registered')?`등록 ${cnt('registered')}건, `:''}공식 ${cnt('official')}건, 보도 ${cnt('reported')}건, 미확인 ${cnt('unverified')}건, 소문 ${cnt('rumor')}건이에요. 이적 목록은 ${esc(D.meta.wiki_snapshot)} 기준 나무위키 목록과 기사로 모았어요.</p><p>구단 엠블럼: ${esc(D.meta.emblem_src||'K리그 공식 홈페이지')}. 각 구단의 상표예요.</p><p>방문자 수를 세려고 이 기기에 무작위 식별자를 저장해요. 이름, IP 주소, 쿠키는 저장하지 않아요.</p>
 <details><summary>선수 사진 출처 ${ph.length}장</summary><ul>${ph.map(([n,p])=>{const u=safeUrl(p.ph.pg);return `<li>${esc(p.n||n)}: ${esc(p.ph.a)}, ${esc(p.ph.l)}${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">원본</a>`:''}</li>`}).join('')}</ul><p>사진은 위키미디어 공용의 자유 라이선스 사진이에요. CC BY-SA 사진은 같은 조건으로만 다시 쓸 수 있어요.</p></details>`;
 }
 // 주소의 # 뒤를 읽는다. 해석할 수 없는 값(예: #%)은 없는 것으로 본다.
@@ -330,15 +352,15 @@ function readHash(){try{return decodeURIComponent(location.hash.slice(1))}catch(
 function fromHash(){const h=readHash();S.club=(club(h)||Object.hasOwn(D.reporters||{},h))?h:(S.club||FAV.find(club)||(club('jeonbuk')||D.clubs[0]).id)}
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!D)return;
-  if(b.dataset.side){S.side=b.dataset.side;render();const t=document.querySelector(`[data-side="${S.side}"].stab`);if(t)t.focus()}
+  if(b.dataset.side){S.side=b.dataset.side;render()}
   else if(b.dataset.c){S.q='';$('q').value='';S.sel=null;S.side='in';if(location.hash!=='#'+b.dataset.c)location.hash=b.dataset.c;else render();}
-  else if(b.dataset.fav){const id=b.dataset.fav;FAV=FAV.includes(id)?FAV.filter(x=>x!==id):FAV.concat(id);saveFav();render();const t=document.querySelector('[data-fav]');if(t)t.focus()}
+  else if(b.dataset.fav){const id=b.dataset.fav;FAV=FAV.includes(id)?FAV.filter(x=>x!==id):FAV.concat(id);saveFav();render()}
   else if(b.dataset.st){S.st=b.dataset.st;save();render()}
   else if(b.dataset.r){S.r=b.dataset.r;save();render()}
   else if(b.classList.contains('mrow'))pick(LIST[+b.dataset.i]);
 });
 const MOON='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',SUN='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-function theme(){const dk=document.documentElement.dataset.theme==='dark';$('theme').innerHTML=dk?SUN+'<span class="lbl">라이트 모드</span>':MOON+'<span class="lbl">다크 모드</span>';$('theme').setAttribute('aria-label',dk?'라이트 모드로 바꾸기':'다크 모드로 바꾸기');$('theme').setAttribute('aria-pressed',String(dk));const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=dk?'#0F1216':'#F5F6F8'}
+function theme(){const dk=document.documentElement.dataset.theme==='dark';$('theme').innerHTML=dk?SUN+'<span class="lbl">라이트 모드</span>':MOON+'<span class="lbl">다크 모드</span>';$('theme').setAttribute('aria-label',dk?'라이트 모드로 바꾸기':'다크 모드로 바꾸기');const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=dk?'#0F1216':'#F5F6F8'}
 $('theme').onclick=()=>{const dk=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=dk?'dark':'light';try{localStorage.setItem('kl-theme',dk?'dark':'light')}catch(e){}theme()};
 const DL='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
 (function(){const b=$('inst');b.innerHTML=DL+'<span class="lbl">앱 설치</span>';b.setAttribute('aria-label','앱으로 설치하기');
@@ -348,9 +370,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=fals
 addEventListener('appinstalled',()=>{b.hidden=true;ev=null});
 if(ios)b.hidden=false;
 b.onclick=async()=>{if(ev){ev.prompt();await ev.userChoice;ev=null;b.hidden=true;return}
-if(document.querySelector('.tip'))return;const t=document.createElement('div');t.className='tip';t.setAttribute('role','dialog');
+if(document.querySelector('.tip'))return;const t=document.createElement('div');t.className='tip';t.setAttribute('role','dialog');t.setAttribute('aria-label','홈 화면에 추가하는 방법');
 t.innerHTML='Safari 아래쪽 <b>공유</b> 버튼을 누르고 <b>홈 화면에 추가</b>를 고르면 앱처럼 쓸 수 있어요.<br><button type="button">닫기</button>';
-t.querySelector('button').onclick=()=>t.remove();document.body.appendChild(t)}})();
+const c=t.querySelector('button'),shut=()=>{t.remove();b.focus()};c.onclick=shut;t.onkeydown=e=>{if(e.key==='Escape')shut()};document.body.appendChild(t);c.focus()}})();
 const COFFEE='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 9h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v2M12 3v2"/></svg>';
 fetch('/api/donate').then(r=>r.ok?r.json():null).then(o=>{if(!o||!o.on)return;
 const acc=[o.bank,o.account].filter(Boolean).map(esc).join(' · ');
@@ -369,9 +391,10 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 theme();
 $('x').onclick=()=>$('dlg').close();
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
-$('q').addEventListener('input',e=>{S.q=e.target.value.trim();render()});
+$('q').addEventListener('input',e=>{const had=!!S.q;S.q=e.target.value.trim();render(had!==!!S.q)});
 window.addEventListener('hashchange',()=>{if(D){fromHash();render()}hit('view',readHash())});
-const getJ=u=>fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+// 제한 시간은 sw.js의 WAIT(7초)보다 길어야 서비스 워커가 저장본을 돌려줄 수 있다.
+const getJ=u=>fetch(u,{cache:'no-store',signal:AbortSignal.timeout(10000)}).then(async r=>{if(!r.ok)throw new Error(r.status);const d=await r.json();if(r.headers.get('x-kl-fallback')==='stale')d.meta.stale=true;return d});
 getJ(SOURCE).catch(()=>getJ(BACKUP).then(d=>(d.meta.backup=true,d))).then(d=>{D=d;fromHash();render();foot()}).catch(()=>{$('main').innerHTML='<p class="status">데이터를 불러오지 못했어요. 새로고침해 주세요.</p>'});
 }
 </script>

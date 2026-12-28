@@ -6,14 +6,14 @@ const yrs = (s, e) => s == null ? '' : e == null ? `${s}–` : s === e ? `${s}` 
 const put = (o, k, v) => { if (v !== null && v !== undefined && v !== '') o[k] = v; };
 const byPid = rows => rows.reduce((m, r) => ((m[r.pid] ||= []).push(r), m), {});
 
-export function build(r, now = new Date()) {
+export function build(r) {
   const meta = Object.fromEntries(r.meta.map(x => [x.key, x.value]));
   const w = r.window[0] || {};
   const out = {
     meta: {
       season: w.season, window: w.kind,
       registration: w.opens && w.closes ? `${w.opens}~${w.closes}` : undefined,
-      built_at: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(now),
+      built_at: (r.updated[0] || {}).d || undefined,
       ...meta, live: true,
     },
     clubs: r.clubs.map(c => ({ id: c.id, s: c.short_ko, n: c.name_ko, c: c.color, m: c.manager_ko, lg: (c.league || 'K1').replace('K', ''), e: NO_EMBLEM.has(c.id) ? null : `emblems/${c.id}.png` })),

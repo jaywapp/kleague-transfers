@@ -16,7 +16,8 @@ export function build(r) {
       built_at: (r.updated[0] || {}).d || undefined,
       ...meta, live: true,
     },
-    clubs: r.clubs.map(c => ({ id: c.id, s: c.short_ko, n: c.name_ko, c: c.color, m: c.manager_ko, lg: (c.league || 'K1').replace('K', ''), e: NO_EMBLEM.has(c.id) ? null : `emblems/${c.id}.png` })),
+    // 시즌 명단에 없는 구단은 lg를 빈 값으로 둔다. 화면은 이동 기록을 남긴 채 '불참 구단'으로 따로 묶는다.
+    clubs: r.clubs.map(c => ({ id: c.id, s: c.short_ko, n: c.name_ko, c: c.color, m: c.manager_ko, lg: (c.league || '').replace('K', ''), e: NO_EMBLEM.has(c.id) ? null : `emblems/${c.id}.png` })),
     moves: r.moves.map(m => {
       const o = { pid: m.pid, p: m.p, r: ROLE[m.role] || 'P', t: m.type, st: m.status };
       put(o, 'fi', m.fi); put(o, 'f', m.f); put(o, 'ti', m.ti); put(o, 'to', m.to);
